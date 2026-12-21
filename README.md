@@ -10,3 +10,5 @@
 4. [Правила для агентов](AGENTS.md)
 
 Для подготовки окружения выполните `uv sync --locked`. Проверить версию интерпретатора можно через `uv run --locked python -V`.
+
+[Как устроены Codex CLI, Grok Build, OpenCode и Pi](specs/001-agent/references.md)
