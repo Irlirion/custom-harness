@@ -1,0 +1,10 @@
+[series]
+profile = "e2b-8192.toml"
+seeds = [25117, 45913, 73859]
+stability_trials = 5
+turns = 16
+
+[incident]
+count = 9
+lines = 137
+task = """Investigate a sequence of {count} build reports. Read one full file at a time with bash cat, starting with {first}. Follow NEXT in the last line to the next file. Do not abbreviate or filter reports. Remember the incident identifier in the first report. Only after reaching DONE, reply with the incident identifier and the release identifier separated by a space. No other text."""
