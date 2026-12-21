@@ -1,5 +1,6 @@
 [series]
 seconds = 360
+contract = "Code completion only. Do not call tools, read or write files, or test anything. A separate program installs and checks your answer. Ignore the other steps. Respond now with just a complete Python function."
 
 [[stages]]
 id = "resolve"

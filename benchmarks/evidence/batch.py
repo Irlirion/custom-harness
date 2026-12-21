@@ -201,7 +201,14 @@ def stage_prompt(task, stage, issue):
     prompt = stage["prompt"] + "\n\nOriginal public task for context:\n" + task.strip()
     if issue:
         prompt += "\n\nPublic check feedback: " + RETRY[issue]
-    return prompt
+    return (
+        prompt
+        + "\n\n"
+        + SETTINGS["series"]["contract"]
+        + "\n"
+        + stage["prompt"].split(" as Python")[0]
+        + "\n"
+    )
 
 
 def trial(attempt, variant, config, client):
