@@ -110,6 +110,13 @@ def _fields(messages):
     return fields
 
 
+def _consumed_reference(line, arguments):
+    if not FIELD.match(line):
+        return False
+    value = re.split("[:=]", line, maxsplit=1)[1].strip()
+    return bool(re.fullmatch(r"[\w./-]+\.\w+", value) and value in arguments)
+
+
 class Context:
     def __init__(self, system: str, task: str, tools: ToolState, config: dict):
         self.base: list[Message] = [
@@ -262,7 +269,24 @@ class Context:
                     not in fields.keys() | current.keys()
                 ):
                     evidence[line] = score
-            evidence = dict(sorted(evidence.items(), key=lambda item: -item[1])[:128])
+            arguments = {
+                token
+                for msg in tail
+                for call in msg.get("tool_calls", [])
+                for token in re.findall(r"[\w./-]+", call["function"]["arguments"])
+            }
+            evidence = {
+                line: score
+                for line, score in sorted(evidence.items(), key=lambda item: -item[1])
+                if not _consumed_reference(line, arguments)
+                and (
+                    FIELD.match(line)
+                    or line.startswith("Result status")
+                    or score >= 7
+                    and len(line) < 160
+                )
+            }
+            evidence = dict(list(evidence.items())[:128])
         new_summary = "" if repeated else self._summarize(summarize, split, evidence)
         summary = new_summary or self._summary
         # A large fixed prefix can exceed the target. Fit a checkpoint in the hard budget.

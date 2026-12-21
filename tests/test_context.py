@@ -148,3 +148,13 @@ class ContextTests(unittest.TestCase):
         context.append(tool_turn("data", source), {}, [])
         self.assertTrue(context.compact(lambda _: "Distinct observations."))
         self.assertEqual(context.last_compaction["summary"], "model")
+
+    def test_consumed_file_reference_does_not_prompt_another_read(self):
+        context = self.make_context()
+        context.append(tool_turn("a", noise("batch", "Source: next.txt\nRef: hello")), {}, [])
+        current = tool_turn("b", "Finished")
+        current[0]["tool_calls"][0]["function"]["arguments"] = '{"path":"next.txt"}'
+        context.append(current, {}, [])
+        self.assertTrue(context.compact(lambda _: None))
+        self.assertNotIn("Source: next.txt", context.messages()[-1]["content"])
+        self.assertIn("Ref: hello", context.messages()[-1]["content"])
