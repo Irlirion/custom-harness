@@ -1,0 +1,16 @@
+[client]
+base_url = "http://127.0.0.1:1234"
+model = "google/gemma-4-e2b"
+temperature = 0.1
+max_tokens = 1024
+timeout = 90
+tool_choice = "auto"
+
+[l1]
+blocks = 3
+max_turns = 7
+top_k = 5
+min_total = 10
+min_per_case = 2
+catalog_size = 30
+fixture = "catalog.toml"

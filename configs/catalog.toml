@@ -1,0 +1,20 @@
+domains = ["build", "release", "package", "deploy", "service", "pipeline"]
+properties = ["status", "owner", "region", "version", "ticket"]
+holdout_domains = ["package", "deploy", "service", "pipeline"]
+cases = ["lookup", "recovery", "retry", "absent"]
+missing = "NOT_FOUND"
+system = """Работай с каталогом. Используй search по английским ключевым словам, затем load для выбранного ID, затем invoke по схеме. Один вызов за ход. При ошибке исправь запрос. Если нужного инструмента нет, верни {missing}. В финале верни только полученное значение без пояснений."""
+task = "Узнай {property} для {domain} с именем {name}."
+retry = "Сначала обязательно выполни search только по псевдониму {alias}. Если ничего нет, повтори поиск по типу объекта и свойству. "
+absent = "Проверь через search по одному слову {alias}, есть ли функция с этим названием. Если нет, верни {missing}."
+scope_error = "Имя требует область проекта. Добавь префикс {scope}/ к исходному имени и повтори invoke, сохранив имя после слеша."
+
+[tools.search]
+description = "Найти функции по английским словам через пробел."
+fields = {query = "string"}
+[tools.load]
+description = "Загрузить схему функции по ID из поиска."
+fields = {id = "string"}
+[tools.invoke]
+description = "Вызвать загруженную функцию. args — объект по загруженной схеме."
+fields = {id = "string", args = "object"}
