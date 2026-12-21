@@ -65,3 +65,20 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(result["stop"], "invalid_response")
         self.assertEqual(result["events"][-1]["usage"]["prompt_tokens"], 21)
         self.assertEqual(result["events"][-1]["calls"], [])
+
+    def test_varied_reports_use_the_summary_path(self):
+        requests = []
+
+        def client(messages, tools, max_tokens):
+            requests.append(bool(tools))
+            return {
+                "choices": [
+                    {"finish_reason": "stop", "message": {"role": "assistant", "content": "notes"}}
+                ]
+            }
+
+        row = trial(25117, "after", load_config(), client, varied=True)
+        self.assertIn(False, requests)
+        self.assertEqual(len(row["events"]), len(requests))
+        self.assertTrue(row["first_in_prompt"])
+        self.assertTrue(row["last_in_prompt"])

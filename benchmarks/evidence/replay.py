@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import random
 import time
 from pathlib import Path
 
@@ -39,9 +40,26 @@ def _terminal(client, messages, tools, max_tokens):
     return response
 
 
+def diversify(files, seed):
+    """Replace repetitive lines with deterministic combinations of build observations."""
+    rng = random.Random(seed)
+    components = "cache index parser database config registry reader writer compiler".split()
+    steps = "upload integration review cleanup deployment backup migration setup".split()
+    states = "finished pending started queued checked skipped".split()
+    for name, text in files.items():
+        first, *body, last = text.splitlines()
+        rows = [
+            f"{rng.choice(components)} {rng.choice(steps)} {rng.choice(states)} on node {i}"
+            for i in range(len(body))
+        ]
+        files[name] = "\n".join([first, *rows, last, ""])
+
+
 class Replay:
-    def __init__(self, seed, config):
+    def __init__(self, seed, config, varied):
         self.files, self.task, self.first, self.last = fixture(seed)
+        if varied:
+            diversify(self.files, seed)
         self.numbers = {"reads": [], "received_bytes": 0}
         self.config = config
         self.calls = [
@@ -155,14 +173,15 @@ class Replay:
         return run(self.task, scripted, self.shell, self.config, emit)
 
 
-def trial(seed, variant, config, client):
-    replay = Replay(seed, config)
+def trial(seed, variant, config, client, *, varied=False):
+    replay = Replay(seed, config, varied)
     start = time.monotonic()
     stop, answer = replay.before(client) if variant == "before" else replay.after(client)
     elapsed = time.monotonic() - start
     visible = "\n".join(str(message.get("content") or "") for message in replay.final_messages)
     return {
         "experiment": "replay",
+        "varied": varied,
         "seed": seed,
         "variant": variant,
         "stop": stop,
@@ -187,13 +206,14 @@ def trial(seed, variant, config, client):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
+    parser.add_argument("--varied", action="store_true")
     args = parser.parse_args()
     config, model, client = setup()
     with output(args.path, model, config) as stream:
         for index, seed in enumerate(SETTINGS["series"]["seeds"]):
             order = ("before", "after") if index % 2 == 0 else ("after", "before")
             for variant in order:
-                save(stream, trial(seed, variant, config, client))
+                save(stream, trial(seed, variant, config, client, varied=args.varied))
 
 
 if __name__ == "__main__":
