@@ -79,3 +79,20 @@ class PilotTests(unittest.TestCase):
         self.assertEqual([msg["role"] for msg in messages[-3:]], ["assistant", "tool", "tool"])
         self.assertEqual([msg["tool_call_id"] for msg in messages[-2:]], ["0", "1"])
         self.assertEqual(events[0]["calls"][0]["exit"], "bad_json")
+
+    def test_external_gate(self):
+        from benchmarks.pilot.report import summarize
+
+        header = {"limits": {"attempts": 1}, "variant": "P"}
+        row = {
+            "trial": 0,
+            "events": [{"usage": {"total_tokens": 12}}],
+            "seconds": 1,
+            "stop": "final",
+            "checks": {"modules": 12, "cases": 839},
+        }
+        self.assertEqual(summarize([header, row])["success"], 0)
+        row["checks"]["cases"] = 840
+        self.assertEqual(summarize([header, row])["success"], 1)
+        row["stop"] = "length"
+        self.assertEqual(summarize([header, row])["success"], 0)

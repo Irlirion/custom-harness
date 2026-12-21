@@ -18,9 +18,19 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--variant", choices=["A", "P"], required=True)
+    parser.add_argument("--max-tokens", type=int)
+    parser.add_argument("--attempts", type=int)
     args = parser.parse_args()
     client = Client(**benchmark_config(args.config)["client"])
     settings = read_config(DEFAULT_CONFIG.with_name("pilot.toml"))
+    if args.max_tokens is not None:
+        if not 0 < args.max_tokens < client.instance()["config"]["context_length"]:
+            parser.error("invalid output budget")
+        client.settings["max_tokens"] = args.max_tokens
+    if args.attempts is not None:
+        if args.attempts < 1:
+            parser.error("attempts must be positive")
+        settings["limits"]["attempts"] = args.attempts
     run = baseline if args.variant == "A" else improved
     metadata = {
         "model": client.instance(),

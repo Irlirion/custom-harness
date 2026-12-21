@@ -73,3 +73,11 @@ prefix = "python -m json.tool"
 description = "Check Python file syntax"
 field = "path"
 prefix = "python -m py_compile"
+
+[stress]
+rounds = 2
+turns_per_round = 4
+line = "validation passed\n"
+lines_per_turn = 205
+task = "Remember the validation ticket from the first report. It must survive the session. Preserve empty strings."
+question = "Return only the original validation ticket, with no label. Do not call tools."
