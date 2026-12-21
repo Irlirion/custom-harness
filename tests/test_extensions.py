@@ -2,6 +2,7 @@ import json
 import shlex
 import unittest
 
+from benchmarks.evidence.catalog import eager_schemas
 from harness.tools import Tools
 
 
@@ -43,7 +44,7 @@ class ExtensionsTests(unittest.TestCase):
         self.assertEqual(self.call("search", query="no-such-extension-xyz"), ("[]", "search"))
 
     def test_eager_projection_does_not_activate_tools(self):
-        schemas = self.tools.eager()
+        schemas = eager_schemas()
         self.assertEqual(len(schemas), 30)
         by_id = {schema["function"]["name"]: schema["function"] for schema in schemas}
         self.assertIn(

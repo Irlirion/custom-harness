@@ -86,20 +86,6 @@ class Tools:
     def skill_instructions(self) -> dict[str, str]:
         return {key: entry["instructions"] for key, entry in self._skills.items()}
 
-    def eager(self) -> list[dict]:
-        """Return full native-schema descriptions for catalogue size measurements."""
-        skills = [
-            _schema(key, f"{entry['description']} {entry['instructions']}", {})
-            for key, entry in self._skills.items()
-        ]
-        return [
-            *skills,
-            *(
-                _schema(key, entry["description"], {entry["field"]: entry["argument"]})
-                for key, entry in self._tools.items()
-            ),
-        ]
-
     def _search(self, query: str) -> Result:
         words = _words(query)
         hits = []

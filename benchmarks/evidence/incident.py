@@ -12,6 +12,7 @@ from harness.client import APIError
 from harness.runtime import run
 from harness.tools import Tools
 
+from .catalog import eager_schemas
 from .common import POLICY, SETTINGS, output, save, setup
 
 
@@ -104,7 +105,7 @@ def main():
         ]
         for name, schemas in [
             ("lazy", tools.visible),
-            ("eager", [tools.visible[0], *tools.eager()]),
+            ("eager", [tools.visible[0], *eager_schemas()]),
         ]:
             result = client(messages, schemas, 1)
             save(stream, {"catalog": name, "schemas": len(schemas), "usage": result["usage"]})
