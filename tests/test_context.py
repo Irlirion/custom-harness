@@ -66,26 +66,32 @@ class ContextTests(unittest.TestCase):
 
         context.append(tool_turn("early", noise("batch", early)), {}, [{"exit": 0}])
         self.assertTrue(context.compact(unavailable))
-        self.assertIn(early, context.messages()[2]["content"])
-        self.assertEqual(context.last_compaction["summary"], "fallback")
+        self.assertIn(early, context.messages()[3]["content"])
+        self.assertEqual(context.last_compaction["summary"], "extractive")
 
         context.append(tool_turn("later", noise("stage", later)), {}, [{"exit": 1}])
         newest = tool_turn("newest", "Queued verification")
         context.append(newest, {}, [{"exit": "queued"}])
         self.assertTrue(context.compact(lambda _: None))
         self.assertEqual(context.messages()[:2], base)
-        memory = context.messages()[2]["content"]
+        memory = context.messages()[3]["content"]
         self.assertEqual(memory.count(early), 1)
         self.assertIn(later, memory)
         self.assertIn("log-reader", memory)
         self.assertIn('{"exit":1}', memory)
-        self.assertEqual(context.messages()[-2:], newest)
+        self.assertEqual(context.messages()[-2], newest[0])
+        self.assertEqual(context.messages()[-1]["tool_call_id"], newest[1]["tool_call_id"])
+        self.assertTrue(context.messages()[-1]["content"].endswith(newest[1]["content"]))
+        prefix = context.messages()
+        context.append(tool_turn("extra", "after checkpoint"), {}, [])
+        self.assertEqual(context.messages()[: len(prefix)], prefix)
+        self.assertEqual(newest[1]["content"], "Queued verification")
         self.assertEqual(context.compaction_point, 2)
         self.assertLessEqual(context.estimate(), context.budget)
 
     def test_summary_receives_closed_tool_turn_and_preserves_prior_summary_on_failure(self):
         context = self.make_context()
-        first = tool_turn("first", "Imported the samples.")
+        first = tool_turn("first", "Imported the samples." + " data" * 100)
         context.append(first, {}, [])
 
         requests = []
@@ -99,7 +105,7 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(requests[0][-1]["role"], "user")
         context.append(tool_turn("second", noise("batch", "Batch number 84739")), {}, [])
         self.assertTrue(context.compact(lambda _: None))
-        self.assertIn("Next: verify one empty import.", context.messages()[2]["content"])
+        self.assertIn("Next: verify one empty import.", context.messages()[3]["content"])
 
     def test_unsatisfiable_prefix_fails_without_summarizing(self):
         context = Context(
@@ -113,7 +119,7 @@ class ContextTests(unittest.TestCase):
 
     def test_server_overflow_can_force_a_reduction_below_threshold(self):
         context = self.make_context()
-        context.append(tool_turn("failed", "error: unexpected token"), {}, [])
+        context.append(tool_turn("failed", "error: unexpected token" + " data" * 100), {}, [])
         before = context.estimate()
         self.assertTrue(context.compact(lambda _: None, force=True))
         self.assertLess(context.estimate(), before)

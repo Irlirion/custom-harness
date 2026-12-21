@@ -61,6 +61,19 @@ def _observations(content: str) -> list[tuple[str, int]]:
     return sorted(ranked.items(), key=lambda item: -item[1])[:12]
 
 
+def _log_dominated(messages):
+    """High redundancy: distill distinct lines without a second model pass."""
+    lines = [
+        line
+        for msg in messages
+        if msg["role"] == "tool"
+        for line in msg["content"].splitlines()
+        if line.strip()
+    ]
+    shapes = Counter(NUMBERS.sub("#", line) for line in lines)
+    return len(lines) >= 100 and max(shapes.values(), default=0) >= 0.75 * len(lines)
+
+
 class Context:
     def __init__(self, system: str, task: str, tools: ToolState, config: dict):
         self.base: list[Message] = [
@@ -89,7 +102,20 @@ class Context:
         self.last_compaction: dict[str, object] = {}
 
     def messages(self) -> list[Message]:
-        return [*self.base, *self._checkpoint, *(m for turn in self.turns for m in turn)]
+        return self._project(self._checkpoint, [m for turn in self.turns for m in turn])
+
+    def _project(self, memory, tail):
+        # Gemma's template can discard an assistant note preceding a function call.
+        # Attach once to a fixed result, never to the growing end of the history.
+        if memory and tail and memory[0]["role"] == "assistant" and "tool_calls" not in memory[0]:
+            for i, message in enumerate(tail):
+                if message["role"] == "tool":
+                    copy = dict(message)
+                    copy["content"] = (
+                        memory[0]["content"] + "\nCurrent tool result:\n" + message["content"]
+                    )
+                    return [*self.base, *tail[:i], copy, *tail[i + 1 :]]
+        return [*self.base, *memory, *tail]
 
     def _cost(self, messages: list[Message]) -> int:
         return _tokens(messages) + self._schema_cost + self._adjustment
@@ -147,7 +173,7 @@ class Context:
     def _summarize(self, summarize: Summary, split: int, evidence: dict[str, int]) -> str:
         instruction = {"role": "user", "content": SUMMARY_REQUEST}
         old = [message for turn in self.turns[:split] for message in turn]
-        prompt = [*self.base, *self._checkpoint, *old, instruction]
+        prompt = [*self._project(self._checkpoint, old), instruction]
         ceiling = self.window - self.summary_limit - self.margin
         if self._cost(prompt) > ceiling:
             allowance = max(0, ceiling - self._cost([*self.base, instruction]) - 8)
@@ -190,7 +216,8 @@ class Context:
             split -= 1
 
         evidence = self._collect(split)
-        new_summary = self._summarize(summarize, split, evidence)
+        repeated = _log_dominated([m for t in self.turns[:split] for m in t])
+        new_summary = "" if repeated else self._summarize(summarize, split, evidence)
         summary = new_summary or self._summary
         # A large fixed prefix can exceed the target. Fit a checkpoint in the hard budget.
         allowance = min(
@@ -199,7 +226,15 @@ class Context:
             - self._cost([*self.base, *tail]),
         )
         memory = self._memory(evidence, summary, allowance)
-        after = self._cost([*self.base, *memory, *tail])
+        if memory and not tail:
+            # Keep the actual last completed turn boundary, with a shortened result.
+            last = self.turns[split - 1]
+            memory = [
+                last[0],
+                *[dict(m, content="[compacted]") for m in last[1:-1]],
+                dict(last[-1], content=memory[0]["content"]),
+            ]
+        after = self._cost(self._project(memory, tail))
         if not memory or after > self.budget or after >= before:
             if force or before > self.budget:
                 raise OverflowError("context_budget_exceeded")
@@ -216,7 +251,7 @@ class Context:
             "after_tokens": after,
             "compaction_point": self.compaction_point,
             "kept_turns": len(self.turns),
-            "summary": "model" if new_summary else "fallback",
+            "summary": "extractive" if repeated else ("model" if new_summary else "fallback"),
             "forced": force,
         }
         return True

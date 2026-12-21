@@ -112,6 +112,9 @@ def _validate(config):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run a coding task with a Chat Completions model.")
     parser.add_argument("task", help="Task for the agent")
+    parser.add_argument(
+        "--cwd", type=Path, default=Path.cwd(), help="Working directory for commands"
+    )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to harness TOML")
     parser.add_argument("--base-url", help="Model server base URL")
     parser.add_argument("--model", help="Model identifier")
@@ -122,6 +125,8 @@ def main(argv=None):
     if not args.task.strip():
         parser.error("task must contain text")
 
+    if not args.cwd.is_dir():
+        parser.error("working directory does not exist")
     try:
         config = load_config(args.config)
         settings = config["client"]
@@ -136,14 +141,23 @@ def main(argv=None):
         client = Client(settings, api_key)
         limits = config["limits"]
         shell = LocalShell(
-            Path.cwd(), limits["command_seconds"], limits["output_bytes"], assume_yes=args.yes
+            args.cwd.resolve(),
+            limits["command_seconds"],
+            limits["output_bytes"],
+            assume_yes=args.yes,
         )
     except (OSError, KeyError, TypeError, ValueError):
         print("Invalid harness configuration. Check the TOML and overrides.", file=sys.stderr)
         return 2
 
+    def execute(command):
+        output, code = shell(command)
+        if isinstance(code, int):
+            return f"Exit code: {code}\n{output}", code
+        return output, code
+
     try:
-        status, answer = run(args.task, client, shell, config, emit=lambda event: None)
+        status, answer = run(args.task, client, execute, config, emit=lambda event: None)
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130

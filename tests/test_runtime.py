@@ -151,7 +151,7 @@ class LocalShellTests(unittest.TestCase):
         task, client, shell, config = runtime.call_args.args
         self.assertEqual(task, "question")
         self.assertEqual(client.parameters["model"], "custom")
-        self.assertTrue(shell.assume_yes)
+        self.assertEqual(shell("printf ok"), ("Exit code: 0\nok", 0))
         self.assertEqual(config["context"]["context_length"], 8192)
 
 

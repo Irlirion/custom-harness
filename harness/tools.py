@@ -174,7 +174,7 @@ class Tools:
             return "Choose one of bash, search, load, or invoke.", "unsupported"
         try:
             args = json.loads(fn.get("arguments"))
-        except (json.JSONDecodeError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             return "Pass a valid JSON object as arguments.", "bad_json"
         if not isinstance(args, dict):
             return "Pass a JSON object as arguments.", "invalid"
@@ -192,7 +192,9 @@ class Tools:
             "invoke": ("id", "value"),
         }[name]
         if args.keys() != set(expected) or any(
-            not isinstance(args[key], str) or not args[key].strip() or "\0" in args[key]
+            not isinstance(args[key], str)
+            or not args[key].strip()
+            or re.search(r"[\x00\ud800-\udfff]", args[key])
             for key in expected
         ):
             return (

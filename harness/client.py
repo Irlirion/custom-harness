@@ -1,6 +1,7 @@
 """Bounded Chat Completions requests for the local harness."""
 
 import json
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -33,9 +34,10 @@ class Client:
             or url.fragment
         ):
             raise ValueError("Invalid Chat Completions base URL")
-        self.url = base_url + (
-            "/chat/completions" if url.path.endswith("/v1") else "/v1/chat/completions"
-        )
+        self.url = base_url
+        if not url.path.endswith("/chat/completions"):
+            prefix = "" if url.path.endswith("/v1") else "/v1"
+            self.url += prefix + "/chat/completions"
         self.timeout = settings["timeout"]
         self.parameters = {
             field: settings[field] for field in ("model", "temperature", "reasoning_effort")
@@ -56,13 +58,16 @@ class Client:
         except HTTPError as exc:
             with exc:
                 if exc.code in (400, 413):
-                    body = exc.read(8192).lower()
+                    try:
+                        body = exc.read(8192).lower()
+                    except (OSError, HTTPException):
+                        raise APIError("api_error") from None
                     if b"context" in body and any(
                         term in body for term in (b"length", b"size", b"window", b"exceed")
                     ):
                         raise APIError("context_budget_exceeded") from None
             raise APIError("api_error") from None
-        except (URLError, OSError):
+        except (URLError, OSError, HTTPException, ValueError):
             raise APIError("api_error") from None
         if len(raw) > MAX_RESPONSE_BYTES:
             raise APIError("invalid_response")

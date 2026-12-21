@@ -71,6 +71,15 @@ class ExtensionsTests(unittest.TestCase):
         self.assertEqual(self.tools.execute({"name": "invoke", "arguments": "{"})[1], "bad_json")
         self.assertEqual(len(self.commands), 1)
 
+    def test_pathological_json_and_unusable_strings_are_recoverable(self):
+        for arguments in ("[" * 1500 + "]" * 1500, '{"command":' + "9" * 5000 + "}"):
+            with self.subTest(length=len(arguments)):
+                result = self.tools.execute({"name": "bash", "arguments": arguments})
+                self.assertIn(result[1], ("bad_json", "invalid"))
+        for command in ("ls\x00", "ls\ud800"):
+            self.assertEqual(self.call("bash", command=command)[1], "invalid")
+        self.assertEqual(self.commands, [])
+
     def test_unknown_outcome_blocks_retry_across_entry_points(self):
         self.status = "unknown_state"
         self.call("load", id="python_exec")
