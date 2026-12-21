@@ -2,7 +2,7 @@
 
 Экспериментальный агент для задач программирования на Python 3.12+ с управлением зависимостями через uv.
 
-**Статус** — локальная google/gemma-4-e2b прошла проверку FC0b. Длинные задачи и сравнение A–I впереди.
+**Статус** — локальная google/gemma-4-e2b прошла L1 (11/12). Длинные задачи и сравнение A–I впереди.
 
 1. [Требования и критерии приёмки](specs/001-agent/spec.md)
 2. [Варианты решения и план эксперимента](specs/001-agent/plan.md)
@@ -15,10 +15,28 @@
 
 [Гипотезы H1–H10 и критерии успеха](specs/001-agent/metrics.md)
 
-## Локальная проверка
+## L1 · Каталог инструментов
+
+[Ревью L0](specs/001-agent/review.md) · [Результаты L1 и воспроизведение](specs/001-agent/l1.md)
+
+Проверить сохранённую серию без модели:
+
+```sh
+uv run --locked python -m benchmarks.l1.audit < specs/001-agent/data/l1.jsonl
+```
+
+Для живого запуска подставьте версию своей LM Studio:
+
+```sh
+uv run --locked python -m benchmarks.l1 runs/new.jsonl --server-version 0.4.32+3
+```
+
+[Настройки модели, лимиты и пороги](configs/local.toml), [каталог и инструкции](configs/catalog.toml), [исторические задания FC0](configs/protocol.toml) отделены от кода. Передайте другой TOML через `--config`. Пути к фикстурам задаются относительно него. Новый запуск использует случайный seed заданий, для повторения укажите `--seed`.
+
+## L0 · Проверка протокола
 
 - Без сети — `uv run --locked python -m unittest discover -s tests`.
-- С запущенной Gemma в LM Studio на порту 1234 — `uv run --locked python -m benchmarks.function_calling`. Скрипт печатает по строке JSON на попытку и возвращает код 1 при любом провале. Допуск к пилоту оценивается по [FC0](specs/001-agent/spec.md) отдельно.
+- С запущенной Gemma в LM Studio на порту 1234 — `uv run --locked python -m benchmarks.function_calling`. Скрипт печатает по строке JSON на попытку и возвращает код 1 при недоборе порога [FC0](specs/001-agent/spec.md).
 
 Для повторения FC0b добавьте `--concise`. Сохраните stdout каждой серии в отдельный JSONL. Для подсчёта допуска и токенов выполните `uv run --locked python -m benchmarks.report < runs/fc0.jsonl`, подставив путь к файлу своей серии.
 
