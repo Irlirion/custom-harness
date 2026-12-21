@@ -125,8 +125,7 @@ class Tools:
             return f"Skill {key}. Follow these instructions:\n{entry['instructions']}", "skill"
         contract = (
             f"Tool {key}. {entry['argument']} "
-            f"Use invoke with id={key} and value taken from the task. "
-            "Follow the user's output format exactly. If only a value was requested, omit all commentary."
+            f"Use invoke with id={key} and value taken from the task."
         )
         return contract, "schema"
 

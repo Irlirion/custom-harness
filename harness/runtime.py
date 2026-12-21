@@ -199,6 +199,11 @@ def run(task, client, shell, config, emit):
                 name = fn["name"] if fn["name"] in EXPOSED_NAMES else "unknown"
                 event["calls"].append({"name": name, "exit": _safe_exit(code)})
                 statuses.append({"name": name, "exit": code})
+                if name == "invoke" and code == 0:
+                    reply += (
+                        "\n[End of tool output]\nFollow the user's requested response format exactly. "
+                        "If asked for a value only, return the value alone without any other text."
+                    )
                 turn.append({"role": "tool", "tool_call_id": call["id"], "content": reply})
                 if code == "unknown_state":
                     return "unknown_state", ""

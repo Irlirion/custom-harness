@@ -27,6 +27,26 @@ class RuntimeTests(unittest.TestCase):
         self.events = []
         self.shell = Mock(return_value=("ok", 0))
 
+    def test_successful_extension_separates_data_from_output_reminder(self):
+        client = Mock(
+            side_effect=[
+                response("tool_calls", None, [call("load", "load", '{"id":"read_text"}')]),
+                response(
+                    "tool_calls",
+                    None,
+                    [call("read", "invoke", '{"id":"read_text","value":"hello"}')],
+                ),
+                response(content="unchanged answer"),
+            ]
+        )
+        self.assertEqual(
+            run("task", client, self.shell, self.config, self.events.append),
+            ("final", "unchanged answer"),
+        )
+        self.assertTrue(
+            client.call_args.args[0][-1]["content"].startswith("ok\n[End of tool output]")
+        )
+
     def test_multiple_calls_and_invalid_json(self):
         client = Mock(
             side_effect=[
