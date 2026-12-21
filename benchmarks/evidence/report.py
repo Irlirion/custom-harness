@@ -79,6 +79,9 @@ def _variant(rows, series):
             last_marker=sum(row["last"] for row in rows),
             both_markers=sum(row["first"] and row["last"] for row in rows),
         )
+    if series == "extensions":
+        for key in ("skill_loaded", "tool_loaded", "invoked", "contains", "exact"):
+            report[key] = sum(row[key] for row in rows) if all(key in row for row in rows) else None
     if series == "replay":
         report.update(
             final_requests=_usage(
@@ -117,12 +120,20 @@ def summarize(path: Path):
                 kind = "incident" if "seed" in row else "refactor"
                 if row.get("experiment") == "replay" and kind == "incident":
                     kind = "replay"
+                if "case" in row:
+                    kind = "extensions"
                 if series is not None and kind != series:
                     raise ValueError("mixed evidence series")
                 series = kind
                 identity = row["attempt"] if kind == "refactor" else row["seed"]
-                variant = row["variant"]
-                if type(identity) is not int or variant not in {"before", "after"}:
+                if type(identity) is not int:
+                    raise ValueError("invalid numeric identity")
+                if kind == "extensions":
+                    identity = (identity, row["case"])
+                    variant = "after"
+                else:
+                    variant = row["variant"]
+                if variant not in {"before", "after"}:
                     raise ValueError("invalid variant or pairing key")
                 if identity in groups[variant]:
                     raise ValueError(f"duplicate {variant} pairing key {identity}")
@@ -134,6 +145,14 @@ def summarize(path: Path):
                 criteria = (
                     ("passed",) if kind == "refactor" else ("ordered", "first", "last", "exact")
                 )
+                if kind == "extensions":
+                    criteria = ("skill_loaded", "tool_loaded", "invoked", "exact", "passed")
+                    if "contains" in row:
+                        criteria += ("contains",)
+                    if row["passed"] != (
+                        row["stop"] == "final" and all(row[k] for k in criteria[:4])
+                    ):
+                        raise ValueError("inconsistent extension result")
                 if kind == "replay":
                     criteria += ("first_in_prompt", "last_in_prompt")
                 if any(type(row.get(key)) is not bool for key in criteria):
@@ -151,7 +170,9 @@ def summarize(path: Path):
         "series": series,
         "manifest": manifest,
         "paired": paired,
-        "attempt_ids" if series == "refactor" else "seed_ids": sorted(next(iter(groups.values()))),
+        {"refactor": "attempt_ids", "extensions": "seed_cases"}.get(series, "seed_ids"): sorted(
+            next(iter(groups.values()))
+        ),
         "catalog": catalog,
         "variants": {
             variant: _variant(group.values(), series) for variant, group in groups.items()

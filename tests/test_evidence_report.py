@@ -110,3 +110,24 @@ class EvidenceReportTests(unittest.TestCase):
         self.assertEqual(after["final_requests"]["prompt_tokens"], 31)
         with self.assertRaisesRegex(ValueError, "mixed evidence series"):
             self.report(incident("before"), row)
+
+    def test_extension_trials_require_discovery_and_exact_answer(self):
+        row = dict(
+            seed=44,
+            case="file",
+            stop="final",
+            seconds=0.1,
+            events=[],
+            skill_loaded=True,
+            tool_loaded=True,
+            invoked=True,
+            contains=True,
+            exact=False,
+            passed=False,
+        )
+        result = self.report(row)["variants"]["after"]
+        self.assertEqual(result["invoked"], 1)
+        self.assertEqual(result["contains"], 1)
+        self.assertEqual(result["passed"], 0)
+        with self.assertRaises(ValueError):
+            self.report(dict(row, passed=True))
