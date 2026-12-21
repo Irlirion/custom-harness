@@ -1,0 +1,23 @@
+[series]
+attempts = 5
+seconds = 360
+
+[[steps]]
+id = "resolver"
+requests = 4
+task = "Implement the shared resolver from TASK.md in shared.py only. Use the existing module interface. Before finishing this step, check that the new Python file parses."
+
+[[steps]]
+id = "delegation"
+requests = 5
+task = "Update every original configuration module to delegate to the shared resolver as required in TASK.md. Preserve constants and public signatures. Inspect the representative source and use one Python script to apply your own consistent edit across the listed modules, rather than individually rewriting them."
+
+[[steps]]
+id = "examples"
+requests = 4
+task = "Regenerate examples.json for all listed modules using the actual constants and the public requirements in TASK.md. Use a short Python script to avoid hand-copying the values. Check that the generated JSON parses."
+
+[[steps]]
+id = "review"
+requests = 3
+task = "Review the public structural checks and verify the completed work in the sandbox. Exercise explicit empty values and precedence on a representative module using a short Python command. Fix any issues you find and report completion briefly."
