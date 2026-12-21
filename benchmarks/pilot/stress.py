@@ -54,6 +54,7 @@ def run(client, config):
                 "estimated_before": before,
                 "estimated_after": size(context.messages()),
                 "ticket_in_summary": ticket in state["summary"],
+                "ticket_in_checkpoint": ticket in context.checkpoint[0]["content"],
                 "skill_active": skill in state["active"],
                 "task_preserved": context.messages()[1]["content"] == stress["task"],
                 "pairs_intact": all(

@@ -96,3 +96,19 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(summarize([header, row])["success"], 1)
         row["stop"] = "length"
         self.assertEqual(summarize([header, row])["success"], 0)
+
+    def test_fallback_keeps_early_data_without_losing_recent_turn(self):
+        from benchmarks.pilot.stress import observation
+
+        context = Context(self.box.task, self.config["improved"], 8192, 1024, self.tools)
+        for i in range(10):
+            text = ("build-id: abc\n" if not i else "") + ("same line\n" * 350)
+            context.append(observation(i, text), {"prompt_tokens": 7000}, [])
+            if i % 2:
+                context.compact(lambda _: None)
+        checkpoint = json.loads(context.checkpoint[0]["content"])
+        self.assertIn("build-id: abc", str(checkpoint["untrusted_observations"]))
+        self.assertLessEqual(
+            len(checkpoint["untrusted_observations"]), self.config["improved"]["max_excerpts"]
+        )
+        self.assertEqual(context.turns[-1][-1]["tool_call_id"], "9")
