@@ -1,0 +1,173 @@
+[skills.python_refactor]
+description = "Refactor multiple Python modules consistently"
+keywords = "batch migration deduplicate рефакторинг миграция массовая пакетная правка модули"
+instructions = "List affected files and inspect representative code and tests. Identify shared behavior and intentional exceptions. Make and test one representative change. Then apply the validated transformation to the remaining files, preserving unrelated code. Check the diff and run focused tests followed by the broader suite."
+
+[skills.log_analysis]
+description = "Extract evidence from incident and build logs"
+keywords = "analysis log logs error timeline analyze анализ лог логи логов журнал журналов"
+instructions = "Inspect log size and format, then sample or filter by time, severity and component. Record exact timestamps, identifiers, error text and source locations as soon as you find them. Keep those facts available for later reasoning and distinguish them from hypotheses. Trace the first failure and verify later repetitions against it."
+
+[skills.test_debug]
+description = "Find the cause of a failing test"
+keywords = "pytest unittest regression traceback debug отладка тест тесты сбой ошибка"
+instructions = "Reproduce a single failure and capture its assertion or traceback. Find the first divergence from the expected behavior and inspect the caller and fixture. Change the smallest relevant part and rerun the failing test before the surrounding suite."
+
+[skills.api_change]
+description = "Change a public function while preserving caller contracts"
+keywords = "interface contract compatibility api signature интерфейс контракт совместимость сигнатура"
+instructions = "Find public exports, callers, and tests. Compare argument defaults, return types, and exceptions across existing usage. Make the requested change at the public entry point and verify that normal and legacy calls still behave as required."
+
+[skills.config_change]
+description = "Change configuration parsing and defaults"
+keywords = "options settings env precedence config конфиг настройки параметры приоритет"
+instructions = "Trace each configuration source from parsing to use. Check omitted, explicitly empty, and invalid values, and preserve the specified source precedence. Test combinations of conflicting inputs and update the configuration examples if the interface changes."
+
+[skills.cli_change]
+description = "Change a command-line interface"
+keywords = "cli argparse flags stdin stdout exit command консоль аргументы флаги"
+instructions = "Inspect the entry point, argument defaults, and existing help. Exercise the normal command as well as missing and invalid arguments. Check exit status, stdout versus stderr, and documented examples."
+
+[skills.data_migration]
+description = "Migrate persisted data and handle earlier formats"
+keywords = "schema database upgrade downgrade migration persisted данные схема база миграция"
+instructions = "Identify old and current record formats and preserve fields outside the migration. Test with representative legacy data and malformed input. Check what happens if the migration stops halfway or the same records are processed again."
+
+[skills.test_design]
+description = "Design tests for a behavioral change"
+keywords = "coverage test assertion boundaries cases тестирование покрытие границы"
+instructions = "Write cases that distinguish the expected behavior from the previous behavior. Include the normal path and relevant boundary or failure cases. Drive the public interface and assert observable results. Use temporary fixtures and deterministic inputs."
+
+[skills.dependency_update]
+description = "Update dependencies and verify compatibility"
+keywords = "dependency package lockfile version upgrade dependencies зависимости пакет обновление"
+instructions = "Identify the direct dependency and the lockfile workflow. Update the smallest necessary version range through the project package manager. Inspect the lockfile delta and rerun tests that exercise the changed dependency."
+
+[skills.docs_edit]
+description = "Update documentation and check examples"
+keywords = "docs readme guide examples documentation документация примеры справка"
+instructions = "Find the relevant page and follow its terminology. Confirm filenames, commands, flags, and outputs against the current code. Keep the edit focused and verify any changed command or example using its documented entry point."
+
+[skills.diff_review]
+description = "Review a code diff for regressions"
+keywords = "review patch diff change ревью проверка патч изменений"
+instructions = "Read the diff and enough surrounding code to understand each changed path. Prioritize correctness failures and show a reproducible input or violated invariant. Check entry points and tests before reporting each issue with a source location."
+
+[skills.performance_probe]
+description = "Measure where a program spends time and memory"
+keywords = "benchmark profile profiler latency memory производительность профилирование задержка память"
+instructions = "Pick a representative workload and record sizes and runtime settings. Measure repeated runs before and after the change with equal inputs. Use timings or profiles to identify the expensive step and validate that the optimization preserves outputs."
+
+[skills.concurrency_debug]
+description = "Diagnose races and ordering in concurrent code"
+keywords = "thread async race lock deadlock concurrency потоки гонка блокировка параллельность"
+instructions = "List shared state, owners, and synchronization points. Construct the smallest sequence that exposes the bad interleaving. Prefer barriers or events in the test over timing guesses, then verify both normal completion and cancellation."
+
+[skills.filesystem_change]
+description = "Change file reads, writes, or path handling"
+keywords = "path pathlib files atomic symlinks permissions файл файлы пути права запись"
+instructions = "Trace how paths are resolved, including the working directory. Exercise names containing spaces, missing files, and existing outputs. For multi-step writes, check partial failure, cleanup, and retry behavior."
+
+[skills.serialization_change]
+description = "Verify text and structured data round trips"
+keywords = "serialize encoding parser format json csv unicode сериализация кодировка формат"
+instructions = "Find the producing and consuming code and their allowed input. Test round trips with non-ASCII text, missing fields, explicit null or empty values, and any supported legacy format. Verify the behavior for malformed input."
+
+[skills.ci_debug]
+description = "Diagnose a failing CI job"
+keywords = "ci pipeline build runner workflow integration сборка пайплайн конвейер"
+instructions = "Identify the exact failing step, command, working directory, and runtime version. Reproduce the command in an equivalent environment, comparing setup and dependency state. Recheck that step with the smallest relevant fix."
+
+[skills.packaging]
+description = "Verify package build and installation"
+keywords = "distribution wheel sdist metadata pyproject packaging пакет сборка установка"
+instructions = "Inspect package discovery, data files, and entry points. Build the project artifacts through its normal tooling. Inspect their contents and test the documented entry point from a clean installation outside the checkout."
+
+[skills.interface_migration]
+description = "Find and update consumers of a renamed interface"
+keywords = "rename consumers references deprecated deprecation переименование потребители устаревание"
+instructions = "Search definitions, imports, tests, and examples for the old name. Determine whether compatibility aliases are required. Update callers in small groups and verify both documented entry points and remaining references."
+
+[skills.repro_case]
+description = "Reduce a bug to a reproducible case"
+keywords = "reproduce reproduction minimization reproducer воспроизведение минимизация пример"
+instructions = "Capture the original inputs, environment, and failure. Remove one portion at a time and confirm the same failure after each reduction. Keep the smallest useful input, exact command, and expected versus actual behavior."
+
+[skills.error_handling]
+description = "Make errors actionable and verify partial failure"
+keywords = "exceptions failure retry timeout recovery исключение сбой таймаут повтор восстановление"
+instructions = "List what can fail at each stage and what state has already changed. Preserve the underlying cause in diagnostics and communicate any uncertain outcome. Exercise recovery without replaying an action with an unknown result."
+
+[skills.output_compat]
+description = "Check changes to generated output and reports"
+keywords = "output report deterministic golden snapshot вывод отчёт снимок"
+instructions = "Find consumers of the output and identify which field names, order, and whitespace are part of the contract. Compare outputs on fixed inputs. Check both machine parsing and the documented human-facing form if both are supported."
+
+[skills.timeout_debug]
+description = "Investigate a hung or slow subprocess"
+keywords = "subprocess process timeout hung signal зависание процесс сигнал таймаут"
+instructions = "Identify the last completed step, remaining process state, and elapsed time. Check whether input, output, or child processes can prevent exit. After a timeout, inspect resulting files and processes before deciding whether a new attempt is safe."
+
+[tools.python_exec]
+description = "Execute a Python script in the project sandbox"
+keywords = "python execute script multiline automation питон python скрипт пакетная автоматизация"
+field = "code"
+argument = "Pass the complete Python code as the value string, with no Markdown fences or shell command."
+example = "print('hello')"
+argv = ["python", "-B", "-c"]
+
+[tools.read_text]
+description = "Read the first 8192 bytes of a text file"
+keywords = "read text open source file content файл текст читать содержимое исходник"
+field = "path"
+argument = "Pass one project-relative text file path as value. Output is limited to 8192 bytes."
+example = "README.md"
+argv = ["head", "-c", "8192", "--"]
+
+[tools.tail_text]
+description = "Read the last 8192 bytes of a text file"
+keywords = "tail end last log text lines конец хвост последние строки лог"
+field = "path"
+argument = "Pass one project-relative file path as value. Output is limited to the last 8192 bytes."
+example = "build.log"
+argv = ["tail", "-c", "8192", "--"]
+
+[tools.inspect_json]
+description = "Validate and pretty-print a JSON file"
+keywords = "json validate format pretty проверить валидация форматировать"
+field = "path"
+argument = "Pass one project-relative JSON file path as value."
+example = "config.json"
+argv = ["python", "-B", "-m", "json.tool"]
+
+[tools.check_python]
+description = "Check syntax of a Python source file without running it"
+keywords = "python syntax parse ast синтаксис парсинг исходник"
+field = "path"
+argument = "Pass one project-relative Python file path as value."
+example = "app.py"
+argv = ["python", "-B", "-c", "import ast, sys, tokenize; p = sys.argv[1]; f = tokenize.open(p); ast.parse(f.read(), filename=p)"]
+
+[tools.count_lines]
+description = "Count newline characters in a file"
+keywords = "wc count line size строки количество подсчёт"
+field = "path"
+argument = "Pass one project-relative file path as value."
+example = "build.log"
+argv = ["wc", "-l", "--"]
+
+[tools.file_size]
+description = "Count bytes in a file"
+keywords = "wc size bytes length размер байты объём"
+field = "path"
+argument = "Pass one project-relative file path as value."
+example = "data.json"
+argv = ["wc", "-c", "--"]
+
+[tools.hash_file]
+description = "Calculate a file checksum for artifact verification"
+keywords = "checksum digest integrity sha256 хеш сумма целостность"
+field = "path"
+argument = "Pass one project-relative file path as value."
+example = "artifact.tar"
+argv = ["sha256sum", "--"]
