@@ -3,7 +3,8 @@
 <p align="center">
   <a href="docs/design.md">Как устроен</a> ·
   <a href="specs/002-cli/results.md">Результаты E2B</a> ·
-  <a href="docs/experiments.md">Эксперименты</a>
+  <a href="docs/experiments.md">Эксперименты</a> ·
+  <a href="https://chatgpt.com/s/cx_6b2923f76aa48191bf29bd528b2327e8">Обсуждение в ChatGPT</a>
 </p>
 
 ### Быстрый старт
