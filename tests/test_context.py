@@ -139,3 +139,12 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(context.messages()[: len(prefix)], prefix)
         self.assertIn("Error in file", context.messages()[-1]["content"])
         self.assertLess(len(context.messages()[-1]["content"]), 300)
+
+    def test_many_distinct_columns_still_request_a_summary(self):
+        context = self.make_context()
+        source = "\n".join(
+            f"report {chr(1000 + i)} {chr(1300 + i)} {chr(1500 + i)}" for i in range(260)
+        )
+        context.append(tool_turn("data", source), {}, [])
+        self.assertTrue(context.compact(lambda _: "Distinct observations."))
+        self.assertEqual(context.last_compaction["summary"], "model")

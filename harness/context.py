@@ -71,8 +71,20 @@ def _log_dominated(messages):
         for line in msg["content"].splitlines()
         if line.strip()
     ]
+    if len(lines) < 100:
+        return False
     shapes = Counter(NUMBERS.sub("#", line) for line in lines)
-    return len(lines) >= 100 and max(shapes.values(), default=0) >= 0.75 * len(lines)
+    if max(shapes.values()) >= 0.75 * len(lines):
+        return True
+    # Tabular output often has a stable marker and low-cardinality categories
+    # despite a very large number of combinations of their values.
+    rows = [line.split() for line in lines]
+    width, count = Counter(map(len, rows)).most_common(1)[0]
+    if not 3 <= width <= 32 or count < 0.75 * len(rows):
+        return False
+    columns = zip(*(row for row in rows if len(row) == width), strict=True)
+    cardinalities = [len(set(column)) for column in columns]
+    return 1 in cardinalities and sum(n <= count**0.5 for n in cardinalities) >= width * 0.75
 
 
 def _fold(message):
@@ -250,6 +262,7 @@ class Context:
                     not in fields.keys() | current.keys()
                 ):
                     evidence[line] = score
+            evidence = dict(sorted(evidence.items(), key=lambda item: -item[1])[:128])
         new_summary = "" if repeated else self._summarize(summarize, split, evidence)
         summary = new_summary or self._summary
         # A large fixed prefix can exceed the target. Fit a checkpoint in the hard budget.

@@ -66,7 +66,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(result["events"][-1]["usage"]["prompt_tokens"], 21)
         self.assertEqual(result["events"][-1]["calls"], [])
 
-    def test_varied_reports_use_the_summary_path(self):
+    def test_low_cardinality_columns_avoid_model_summary(self):
         requests = []
 
         def client(messages, tools, max_tokens):
@@ -78,7 +78,7 @@ class ReplayTests(unittest.TestCase):
             }
 
         row = trial(25117, "after", load_config(), client, varied=True)
-        self.assertIn(False, requests)
+        self.assertEqual(requests, [True])
         self.assertEqual(len(row["events"]), len(requests))
         self.assertTrue(row["first_in_prompt"])
         self.assertTrue(row["last_in_prompt"])
