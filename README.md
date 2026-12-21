@@ -11,4 +11,4 @@
 
 Для подготовки окружения выполните `uv sync --locked`. Проверить версию интерпретатора можно через `uv run --locked python -V`.
 
-[Как устроены Codex CLI, Grok Build, OpenCode и Pi](specs/001-agent/references.md)
+[Как устроены Codex CLI, Grok Build, OpenCode, Pi и Claude Code](specs/001-agent/references.md)
