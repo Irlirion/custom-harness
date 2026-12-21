@@ -1,0 +1,5 @@
+[profile]
+model = "google/gemma-4-e2b"
+variant = "google/gemma-4-e2b@4bit"
+engine = "mlx-llm"
+context_length = 32768

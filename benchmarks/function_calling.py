@@ -87,6 +87,8 @@ def main():
     args = parser.parse_args()
     settings, fixture, trials = load_protocol(args.config)
     client = Client(**settings)
+    if client.expected:
+        client.instance()
     rows = []
     for trial in range(1, trials + 1):
         for case in fixture["cases"]:

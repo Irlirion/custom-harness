@@ -1,10 +1,10 @@
 """Configuration and acceptance rules for the historical FC0 probe."""
 
-from .client import DEFAULT_CONFIG, read_config
+from .client import DEFAULT_CONFIG, benchmark_config, read_config
 
 
 def load_protocol(path=DEFAULT_CONFIG):
-    config = read_config(path)
+    config = benchmark_config(path)
     settings = config["fc0"]
     fixture = read_config(path.parent / settings["fixture"])
     return config["client"], fixture, settings["trials"]

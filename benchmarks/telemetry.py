@@ -9,7 +9,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .client import DEFAULT_CONFIG, Client, fetch, read_config
+from .client import DEFAULT_CONFIG, Client, benchmark_config, fetch
 
 
 def cached(usage):
@@ -121,7 +121,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     args = parser.parse_args()
-    config = read_config(args.config)
+    config = benchmark_config(args.config)
     client = Client(**config["client"])
     settings = config["telemetry"]
     seed = secrets.randbits(32)

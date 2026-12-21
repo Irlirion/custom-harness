@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError
 
-from benchmarks.client import DEFAULT_CONFIG, Client, read_config, validate
+from benchmarks.client import DEFAULT_CONFIG, Client, benchmark_config, read_config, validate
 from benchmarks.schema import definitions
 
 from .audit import report
@@ -79,7 +79,7 @@ def main():
     parser.add_argument("--seed", type=int, default=secrets.randbits(32))
     parser.add_argument("--server-version", required=True)
     args = parser.parse_args()
-    config = read_config(args.config)
+    config = benchmark_config(args.config)
     settings = config["l1"]
     fixture = read_config(args.config.parent / settings["fixture"])
     client = Client(**config["client"])

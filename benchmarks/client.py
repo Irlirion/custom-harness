@@ -13,6 +13,15 @@ def read_config(path):
         return tomllib.load(stream)
 
 
+def benchmark_config(path):
+    config = read_config(path)
+    if "profile" in config:
+        profile = config["profile"].copy()
+        config = read_config(path.parent / DEFAULT_CONFIG.name)
+        config["client"].update(model=profile.pop("model"), expected=profile)
+    return config
+
+
 def fetch(url, timeout, body=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data, {"Content-Type": "application/json"})
@@ -21,10 +30,11 @@ def fetch(url, timeout, body=None):
 
 
 class Client:
-    def __init__(self, base_url, timeout, **settings):
+    def __init__(self, base_url, timeout, expected=None, **settings):
         self.base = base_url.rstrip("/")
         self.timeout = timeout
         self.settings = settings
+        self.expected = expected or {}
 
     def __call__(self, messages, tools):
         payload = dict(self.settings, messages=messages, tools=tools)
@@ -35,7 +45,12 @@ class Client:
         for model in models:
             for instance in model["loaded_instances"]:
                 if instance["id"] == self.settings["model"]:
-                    return dict(instance, variant=model.get("selected_variant"))
+                    actual = dict(instance, variant=model.get("selected_variant"))
+                    for key, value in self.expected.items():
+                        observed = actual.get(key, instance["config"].get(key))
+                        if observed != value:
+                            raise ValueError(f"{key}: expected {value}, got {observed}")
+                    return actual
         raise ValueError("model_not_loaded")
 
 
