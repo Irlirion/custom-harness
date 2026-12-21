@@ -48,7 +48,7 @@ def _search_score(query: set[str], terms: set[str]) -> int:
 
 
 class Tools:
-    def __init__(self, shell: Callable[[str], Result]):
+    def __init__(self, shell: Callable[[str], Result], *, output_bytes: int | None = None):
         with CATALOG.open("rb") as stream:
             catalog = tomllib.load(stream)
         self._skills = catalog["skills"]
@@ -60,6 +60,11 @@ class Tools:
             key: _words(f"{key} {entry['keywords']} {entry['description']}")
             for key, entry in self._entries.items()
         }
+        for entry in self._tools.values():
+            if entry.get("byte_limit"):
+                size = str(min(output_bytes or entry["byte_limit"], entry["byte_limit"]))
+                entry["argv"] = [arg.replace("{bytes}", size) for arg in entry["argv"]]
+                entry["argument"] = entry["argument"].replace("{bytes}", size)
         self._shell = shell
         self._unknown_commands: set[str] = set()
         self.active: set[str] = set()
@@ -121,9 +126,19 @@ class Tools:
         example = json.dumps({"id": key, "value": entry["example"]}, ensure_ascii=False)
         return f"Tool {key}. {entry['argument']}\nCall invoke with {example}", "schema"
 
+    def _skill_feedback(self, key: str) -> Result:
+        if key not in self.active:
+            return f"{key} is a skill. Call load and follow its instructions.", "skill_only"
+        available = sorted(self.active & self._tools.keys())
+        hint = " Executable IDs for invoke: " + ", ".join(available) if available else ""
+        return (
+            f"{key} is already loaded. It is guidance only. Use bash to perform the next step.{hint}",
+            "skill_only",
+        )
+
     def _invoke(self, key: str, value: str) -> Result:
         if key in self._skills:
-            return f"{key} is a skill. Call load and follow its instructions.", "skill_only"
+            return self._skill_feedback(key)
         if key not in self.active:
             return f"Call load with id {key} before invoke.", "not_loaded"
         entry = self._tools[key]
@@ -170,7 +185,7 @@ class Tools:
         if name == "invoke" and args.keys() == {"id"}:
             key = args["id"]
             if isinstance(key, str) and key in self._skills:
-                return f"{key} is a skill. Call load and follow its instructions.", "skill_only"
+                return self._skill_feedback(key)
         expected = {
             "bash": ("command",),
             "search": ("query",),

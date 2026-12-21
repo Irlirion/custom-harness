@@ -118,7 +118,7 @@ def _validated_calls(calls, seen):
 
 def run(task, client, shell, config, emit):
     """Return a terminal status and any final answer."""
-    tools = Tools(shell)
+    tools = Tools(shell, output_bytes=config["limits"].get("output_bytes"))
     settings = config["agent"]
     budget = config["context"]
     context = Context(

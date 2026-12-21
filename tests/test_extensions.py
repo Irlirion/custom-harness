@@ -15,6 +15,7 @@ class ExtensionsTests(unittest.TestCase):
             self.commands.append(command)
             return "shell output", self.status
 
+        self.shell = shell
         self.tools = Tools(shell)
 
     def call(self, name, **args):
@@ -90,3 +91,15 @@ class ExtensionsTests(unittest.TestCase):
         self.assertEqual(len(self.commands), 1)
         self.status = 0
         self.assertEqual(self.call("bash", command="ls")[1], 0)
+
+    def test_tail_respects_transport_limit_and_skill_recovery(self):
+        self.tools = Tools(self.shell, output_bytes=150)
+        self.call("load", id="tail_text")
+        self.call("invoke", id="tail_text", value="task.log")
+        self.assertEqual(shlex.split(self.commands[0]), ["tail", "-c", "150", "--", "./task.log"])
+        self.call("load", id="log_analysis")
+        reply, status = self.call("invoke", id="log_analysis")
+        self.assertEqual(status, "skill_only")
+        self.assertIn("tail_text", reply)
+        self.assertIn("bash", reply)
+        self.assertEqual(len(self.commands), 1)

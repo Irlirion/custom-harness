@@ -33,7 +33,9 @@ def eager_schemas():
     for schema in tools:
         fn = schema["function"]
         entry = catalog["tools"][fn["name"]]
-        fn["parameters"]["properties"][entry["field"]]["description"] = entry["argument"]
+        fn["parameters"]["properties"][entry["field"]]["description"] = entry["argument"].replace(
+            "{bytes}", str(entry.get("byte_limit", ""))
+        )
     return definitions(skills) + tools
 
 

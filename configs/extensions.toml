@@ -120,17 +120,19 @@ argv = ["python", "-B", "-c"]
 description = "Read the first 8192 bytes of a text file"
 keywords = "read text open source file content файл текст читать содержимое исходник"
 field = "path"
-argument = "Pass one project-relative text file path as value. Output is limited to 8192 bytes."
+argument = "Pass one project-relative text file path as value. Output is limited to {bytes} bytes."
 example = "README.md"
-argv = ["head", "-c", "8192", "--"]
+argv = ["head", "-c", "{bytes}", "--"]
+byte_limit = 8192
 
 [tools.tail_text]
 description = "Read the last 8192 bytes of a text file"
 keywords = "tail end last log text lines конец хвост последние строки лог"
 field = "path"
-argument = "Pass one project-relative file path as value. Output is limited to the last 8192 bytes."
+argument = "Pass one project-relative file path as value. Output is limited to the last {bytes} bytes."
 example = "build.log"
-argv = ["tail", "-c", "8192", "--"]
+argv = ["tail", "-c", "{bytes}", "--"]
+byte_limit = 8192
 
 [tools.inspect_json]
 description = "Validate and pretty-print a JSON file"
