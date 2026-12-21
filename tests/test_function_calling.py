@@ -1,4 +1,4 @@
-import unittest
+import pytest
 
 from benchmarks.function_calling import run_case
 
@@ -19,36 +19,39 @@ def response(name=None, args="{}", text="", reason=None, key="x"):
     }
 
 
-class ProbeTests(unittest.TestCase):
-    def run_script(self, case, *responses):
-        script = iter(responses)
-        return run_case(case, 1, lambda messages, tools: next(script))
+def run_script(case, *responses):
+    script = iter(responses)
+    return run_case(case, 1, lambda messages, tools: next(script))
 
-    def test_bad_args(self):
-        for args in ("{", "[]", '{"name":"beta"}'):
-            self.assertFalse(self.run_script("direct", response("lookup", args))["ok"])
 
-    def test_no_shortcuts(self):
-        self.assertFalse(self.run_script("direct", response(text="K91Q"))["ok"])
-        self.assertFalse(self.run_script("no_tool", response(text="OK", reason="length"))["ok"])
-        self.assertFalse(self.run_script("no_tool", response("lookup"))["ok"])
+@pytest.mark.parametrize("args", ["{", "[]", '{"name":"beta"}'])
+def test_bad_args(args):
+    assert not run_script("direct", response("lookup", args))["ok"]
 
-    def test_recovery(self):
-        result = self.run_script(
-            "recovery",
-            response("lookup", '{"name":"alpha"}'),
-            response("lookup", '{"name":"jade/alpha"}', key="y"),
-            response(text="K91Q"),
-        )
-        self.assertTrue(result["ok"])
-        self.assertEqual(len(result["steps"]), 3)
 
-    def test_concise_contract(self):
-        def send(messages, tools):
-            if len(messages) == 2:
-                return response("lookup", '{"name":"alpha"}')
-            self.assertEqual(messages[-1]["content"], "K91Q")
-            self.assertEqual(messages[-1]["tool_call_id"], "x")
-            return response(text="Code: K91Q")
+def test_no_shortcuts():
+    assert not run_script("direct", response(text="K91Q"))["ok"]
+    assert not run_script("no_tool", response(text="OK", reason="length"))["ok"]
+    assert not run_script("no_tool", response("lookup"))["ok"]
 
-        self.assertFalse(run_case("direct", 1, send, concise=True)["ok"])
+
+def test_recovery():
+    result = run_script(
+        "recovery",
+        response("lookup", '{"name":"alpha"}'),
+        response("lookup", '{"name":"jade/alpha"}', key="y"),
+        response(text="K91Q"),
+    )
+    assert result["ok"]
+    assert len(result["steps"]) == 3
+
+
+def test_concise_contract():
+    def send(messages, tools):
+        if len(messages) == 2:
+            return response("lookup", '{"name":"alpha"}')
+        assert messages[-1]["content"] == "K91Q"
+        assert messages[-1]["tool_call_id"] == "x"
+        return response(text="Code: K91Q")
+
+    assert not run_case("direct", 1, send, concise=True)["ok"]

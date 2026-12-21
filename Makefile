@@ -8,7 +8,7 @@ lint:
 	uv run --locked ruff format --check .
 
 test:
-	uv run --locked python -m unittest discover -s tests
+	uv run --locked pytest $(PYTEST_ARGS)
 	uv run --locked python -m benchmarks.l1.audit < specs/001-agent/data/l1.jsonl
 	uv run --locked python -m benchmarks.l1.audit < specs/001-agent/data/e2b-32768/l1.jsonl
 	uv run --locked python -m benchmarks.pilot.report specs/001-agent/data/e2b-8192/A.jsonl specs/001-agent/data/e2b-8192/P.jsonl

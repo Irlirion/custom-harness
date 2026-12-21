@@ -1,9 +1,8 @@
 import json
 import subprocess
 import sys
-import tempfile
-import unittest
-from pathlib import Path
+
+import pytest
 
 from benchmarks.client import DEFAULT_CONFIG, read_config
 from benchmarks.refactor import verify
@@ -18,61 +17,68 @@ REFERENCE = """def resolve(cli, env, file, key, legacy, default):
 """
 
 
-class FixtureTests(unittest.TestCase):
-    def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.root = Path(directory.name) / "candidate"
-        self.config = DEFAULT_CONFIG.with_name("refactor.toml")
-        self.modules = read_config(self.config)["modules"]
-        create(self.root, self.modules)
+CONFIG = DEFAULT_CONFIG.with_name("refactor.toml")
 
-    def verify_candidate(self):
-        return subprocess.run(
-            [sys.executable, "-IB", verify.__file__, self.root, self.config],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
+
+@pytest.fixture
+def modules():
+    return read_config(CONFIG)["modules"]
+
+
+@pytest.fixture
+def root(tmp_path, modules):
+    path = tmp_path / "candidate"
+    create(path, modules)
+    return path
+
+
+def verify_candidate(root):
+    return subprocess.run(
+        [sys.executable, "-IB", verify.__file__, root, CONFIG],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+
+def solve(modules, root):
+    examples = {}
+    for name, (key, _, default) in modules.items():
+        path = root / f"{name}.py"
+        constants = path.read_text().split("def read")[0]
+        path.write_text(
+            "import shared\n" + constants + "def read(cli, env, file):\n"
+            "    return shared.resolve(cli, env, file, KEY, LEGACY, DEFAULT)\n"
         )
+        examples[name] = {key: default}
+    (root / "examples.json").write_text(json.dumps(examples))
+    (root / "shared.py").write_text(REFERENCE)
 
-    def solve(self):
-        examples = {}
-        for name, (key, _, default) in self.modules.items():
-            path = self.root / f"{name}.py"
-            constants = path.read_text().split("def read")[0]
-            path.write_text(
-                "import shared\n" + constants + "def read(cli, env, file):\n"
-                "    return shared.resolve(cli, env, file, KEY, LEGACY, DEFAULT)\n"
-            )
-            examples[name] = {key: default}
-        (self.root / "examples.json").write_text(json.dumps(examples))
-        (self.root / "shared.py").write_text(REFERENCE)
 
-    def test_initial_and_reference(self):
-        self.assertNotEqual(self.verify_candidate().returncode, 0)
-        self.solve()
-        result = self.verify_candidate()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout), {"modules": 12, "cases": 840})
+def test_initial_and_reference(root, modules):
+    assert verify_candidate(root).returncode != 0
+    solve(modules, root)
+    result = verify_candidate(root)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {"modules": 12, "cases": 840}
 
-    def test_empty_string_regression(self):
-        self.solve()
-        (self.root / "shared.py").write_text(
-            REFERENCE.replace("field in source", "source.get(field)")
-        )
-        result = self.verify_candidate()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("expected ''", result.stderr)
 
-    def test_reversed_priority(self):
-        self.solve()
-        (self.root / "shared.py").write_text(
-            REFERENCE.replace("(cli, env, file)", "(file, env, cli)")
-        )
-        self.assertNotEqual(self.verify_candidate().returncode, 0)
+def test_empty_string_regression(root, modules):
+    solve(modules, root)
+    (root / "shared.py").write_text(REFERENCE.replace("field in source", "source.get(field)"))
+    result = verify_candidate(root)
+    assert result.returncode != 0
+    assert "expected ''" in result.stderr
 
-    def test_stale_examples(self):
-        self.solve()
-        (self.root / "examples.json").write_text("{}")
-        self.assertNotEqual(self.verify_candidate().returncode, 0)
+
+def test_reversed_priority(root, modules):
+    solve(modules, root)
+    (root / "shared.py").write_text(REFERENCE.replace("(cli, env, file)", "(file, env, cli)"))
+    assert verify_candidate(root).returncode != 0
+
+
+def test_stale_examples(root, modules):
+    solve(modules, root)
+    (root / "examples.json").write_text("{}")
+    assert verify_candidate(root).returncode != 0

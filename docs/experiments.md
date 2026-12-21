@@ -35,7 +35,7 @@ uv run --locked python -m benchmarks.l1 runs/new.jsonl --server-version 0.4.32+3
 
 ## L0 · Проверка протокола
 
-- Без сети — `uv run --locked python -m unittest discover -s tests`.
+- Без сети — `uv run --locked pytest`.
 - С запущенной Gemma в LM Studio на порту 1234 — `uv run --locked python -m benchmarks.function_calling`. Скрипт печатает по строке JSON на попытку и возвращает код 1 при недоборе порога [FC0](../specs/001-agent/spec.md).
 
 Для повторения FC0b добавьте `--concise`. Сохраните stdout каждой серии в отдельный JSONL. Для подсчёта допуска и токенов выполните `uv run --locked python -m benchmarks.report < runs/fc0.jsonl`, подставив путь к файлу своей серии.
@@ -48,7 +48,7 @@ uv run --locked python -m benchmarks.l1 runs/new.jsonl --server-version 0.4.32+3
 
 - `make lint` проверяет код без автоисправлений.
 - `make format` применяет безопасные исправления Ruff и форматирование. Просмотрите изменения через `git diff` и снова выполните `make check`.
-- `make test` запускает тесты и аудит L1.
+- `make test` запускает pytest и аудит сохранённых измерений.
 
 Настройки находятся в [pyproject.toml](../pyproject.toml). Включены базовые проверки синтаксиса и имён, сортировка импортов, обновление конструкций Python, поиск типичных ошибок и лишних подавлений. [Практики для разработчиков](../AGENTS.md#python-и-ruff) действуют и для тестов.
 

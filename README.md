@@ -27,6 +27,6 @@ uv run --locked python -m harness --cwd . 'Загрузи python_refactor и п�
 
 ### Разработка
 
-`make check` запускает Ruff, тесты и офлайн-проверку измерений. `make evidence` выводит сводку результатов.
+`make check` запускает Ruff, pytest и офлайн-проверку измерений. `make evidence` выводит сводку результатов.
 
 [Спецификация](specs/002-cli/spec.md) · [План](specs/002-cli/plan.md) · [Правила проекта](AGENTS.md)

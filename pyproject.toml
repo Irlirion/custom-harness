@@ -6,6 +6,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
 
@@ -18,9 +19,15 @@ select = [
     "E4", "E7", "E9", "F",  # import, syntax and name errors
     "I", "UP",              # import order and Python 3.12 idioms
     "B", "C4", "SIM",       # common bugs and unnecessary complexity
+    "PT",                    # pytest conventions
     "RUF100",               # stale noqa directives
 ]
 
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config"
