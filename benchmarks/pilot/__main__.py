@@ -9,6 +9,7 @@ from pathlib import Path
 from benchmarks.client import DEFAULT_CONFIG, Client, benchmark_config, read_config
 
 from .baseline import baseline
+from .improved import improved
 from .sandbox import Sandbox
 
 
@@ -16,10 +17,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--variant", choices=["A"], required=True)
+    parser.add_argument("--variant", choices=["A", "P"], required=True)
     args = parser.parse_args()
     client = Client(**benchmark_config(args.config)["client"])
     settings = read_config(DEFAULT_CONFIG.with_name("pilot.toml"))
+    run = baseline if args.variant == "A" else improved
     metadata = {
         "model": client.instance(),
         "client": client.settings,
@@ -35,7 +37,7 @@ def main():
             events = []
             with Sandbox(settings) as box:
                 start = time.monotonic()
-                stop = baseline(client, box, settings, events)
+                stop = run(client, box, settings, events)
                 seconds = round(time.monotonic() - start, 3)
                 checks = box.evaluate()
             row = {
