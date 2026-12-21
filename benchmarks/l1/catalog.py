@@ -4,21 +4,7 @@ import re
 from dataclasses import dataclass
 
 
-def schema(fields):
-    return dict(type="object", required=list(fields), additionalProperties=False,
-                properties={name: {"type": kind} for name, kind in fields.items()})
-
-
-def definitions(tools):
-    return [dict(type="function", function=dict(name=name, description=spec["description"],
-                                                parameters=schema(spec["fields"])))
-            for name, spec in tools.items()]
-
-
-def matches(args, fields):
-    types = {"string": str, "object": dict}
-    return (isinstance(args, dict) and args.keys() == fields.keys()
-            and all(isinstance(args[k], types[t]) and args[k] for k, t in fields.items()))
+from benchmarks.schema import matches, schema
 
 
 @dataclass(frozen=True)
@@ -48,7 +34,7 @@ class Registry:
             score = len(tokens.intersection((entry.domain, entry.field)))
             if score:
                 ranked.append((-score, entry.id, entry))
-        return {"matches": [e.summary() for _, _, e in sorted(ranked)[:self.limit]]}
+        return {"matches": [e.summary() for _, _, e in sorted(ranked)[: self.limit]]}
 
     def execute(self, name, arguments):
         spec = self.fixture["tools"].get(name)
@@ -75,8 +61,10 @@ class Registry:
             return {"error": "invalid_args", "expected": fields}
         key = args["args"]["name"]
         if self.scope and key == self.record:
-            return {"error": "scope_required",
-                    "hint": self.fixture["scope_error"].format(scope=self.scope)}
+            return {
+                "error": "scope_required",
+                "hint": self.fixture["scope_error"].format(scope=self.scope),
+            }
         expected = f"{self.scope}/{self.record}" if self.scope else self.record
         if key != expected:
             return {"error": "unknown_record"}

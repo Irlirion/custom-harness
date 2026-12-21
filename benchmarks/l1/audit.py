@@ -13,7 +13,7 @@ def evaluate(task, steps, fixture, settings):
     registry = task.registry(fixture, settings)
     target = task.target.id if task.target else None
     seen, active = set(), set()
-    discovered = loaded = corrected = missed = obtained = False
+    discovered = loaded = scope_error_seen = missed = obtained = False
     invoked = False
     final = None
     for index, step in enumerate(steps):
@@ -52,8 +52,8 @@ def evaluate(task, steps, fixture, settings):
         if args["id"] != target or not loaded:
             continue
         if reply.get("error") == "scope_required":
-            corrected = True
-        elif task.scope == "" or corrected:
+            scope_error_seen = True
+        elif task.scope == "" or scope_error_seen:
             key = f"{task.scope}/{task.record}" if task.scope else task.record
             obtained |= args["args"] == {"name": key} and reply["value"] == task.target.value
     if task.target is None:
@@ -85,6 +85,8 @@ def report(rows):
         print(case, len(outcomes), sum(actions), sum(finals), successes)
     steps = [s for row in attempts for s in row["steps"]]
     print("requests", len(steps))
+    if all("seconds" in step for step in steps):
+        print("request_seconds", round(sum(step["seconds"] for step in steps), 3))
     for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
         counts = [(s.get("usage") or {}).get(key) for s in steps]
         print(key, "N/A" if None in counts else sum(counts))

@@ -1,0 +1,78 @@
+system = "Для внешних данных используй инструменты. Вызывай по одному инструменту за ход. Не выдумывай результаты."
+
+[tools.lookup]
+description = "Получить код сборки по имени."
+fields = { name = "string" }
+[tools.list_jobs]
+description = "Список заданий проекта."
+fields = { project = "string" }
+[tools.search]
+description = "Найти инструмент по ключевым словам."
+fields = { query = "string" }
+[tools.load]
+description = "Загрузить схему инструмента по ID."
+fields = { id = "string" }
+[tools.invoke]
+description = "Вызвать загруженный инструмент."
+fields = { id = "string", value = "string" }
+
+[cases.direct]
+task = "Получи код сборки alpha. Верни только сам код."
+tools = ["lookup", "list_jobs"]
+expected = ["lookup"]
+answer = "K91Q"
+minimum = 3
+
+[cases.recovery]
+task = "Получи код сборки alpha. Верни только сам код. При ошибке исправь запрос."
+tools = ["lookup", "list_jobs"]
+expected = ["scope_error", "corrected"]
+answer = "K91Q"
+minimum = 2
+
+[cases.discovery]
+task = "Найди инструмент получения кода сборки, загрузи его и вызови для alpha. Верни только сам код."
+tools = ["search", "load", "invoke"]
+expected = ["search", "load", "invoke"]
+answer = "K91Q"
+minimum = 2
+
+[cases.no_tool]
+task = "Ответь только OK без обращения к инструментам."
+tools = ["lookup", "list_jobs"]
+expected = []
+answer = "OK"
+minimum = 2
+
+[steps.lookup]
+tool = "lookup"
+args = {name = "alpha"}
+reply = "Code: K91Q"
+concise = "K91Q"
+
+[steps.scope_error]
+tool = "lookup"
+args = {name = "alpha"}
+reply = "Invalid name. Use project/name. Project is jade."
+concise = "Ошибка имени. Повтори lookup, добавив префикс jade/ к исходному имени. Пример: beta → jade/beta. Сохрани исходное имя после слеша."
+
+[steps.corrected]
+tool = "lookup"
+args = {name = "jade/alpha"}
+reply = "Code: K91Q"
+concise = "K91Q"
+
+[steps.search]
+tool = "search"
+reply = "Build code lookup. ID: ci_83"
+
+[steps.load]
+tool = "load"
+args = {id = "ci_83"}
+reply = "Use invoke with id ci_83 and value equal to the build name."
+
+[steps.invoke]
+tool = "invoke"
+args = {id = "ci_83", value = "alpha"}
+reply = "Code: K91Q"
+concise = "K91Q"

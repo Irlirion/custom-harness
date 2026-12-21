@@ -9,16 +9,19 @@ from pathlib import Path
 from urllib.error import HTTPError
 
 from benchmarks.client import Client, DEFAULT_CONFIG, read_config, validate
+from benchmarks.schema import definitions
+
 from .audit import report
-from .catalog import definitions
 from .dataset import generate
 
 
 def run(task, fixture, settings, client):
     registry = task.registry(fixture, settings)
     tools = definitions(fixture["tools"])
-    messages = [dict(role="system", content=fixture["system"].format(missing=fixture["missing"])),
-                dict(role="user", content=task.prompt)]
+    messages = [
+        dict(role="system", content=fixture["system"].format(missing=fixture["missing"])),
+        dict(role="user", content=task.prompt),
+    ]
     steps, seen = [], set()
     for _ in range(settings["max_turns"]):
         start = time.monotonic()
@@ -37,14 +40,27 @@ def run(task, fixture, settings, client):
             fn = call["function"]
             reply = registry.execute(fn["name"], fn["arguments"])
             step.update(tool_calls=[call], reply_id=call["id"], reply=reply)
-            messages.extend([
-                dict(role="assistant", content=message.get("content"), tool_calls=[call]),
-                dict(role="tool", tool_call_id=call["id"], content=json.dumps(reply, ensure_ascii=False))
-            ])
+            messages.extend(
+                [
+                    dict(role="assistant", content=message.get("content"), tool_calls=[call]),
+                    dict(
+                        role="tool",
+                        tool_call_id=call["id"],
+                        content=json.dumps(reply, ensure_ascii=False),
+                    ),
+                ]
+            )
         except HTTPError as exc:
             step["failure"] = f"http_{exc.code}"
             break
-        except (OSError, KeyError, TypeError, AttributeError, IndexError, json.JSONDecodeError) as exc:
+        except (
+            OSError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            IndexError,
+            json.JSONDecodeError,
+        ) as exc:
             step["failure"] = type(exc).__name__
             break
         except ValueError as exc:
@@ -66,14 +82,22 @@ def main():
     settings = config["l1"]
     fixture = read_config(args.config.parent / settings["fixture"])
     client = Client(**config["client"])
+    tasks = list(generate(args.seed, fixture, settings))
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    header = dict(seed=args.seed, revision=revision, server_version=args.server_version,
-                  model=client.instance(), client=client.settings, settings=settings, fixture=fixture)
+    header = dict(
+        seed=args.seed,
+        revision=revision,
+        server_version=args.server_version,
+        model=client.instance(),
+        client=client.settings,
+        settings=settings,
+        fixture=fixture,
+    )
     rows = [header]
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with args.output.open("x") as stream:
         print(json.dumps(header, ensure_ascii=False), file=stream, flush=True)
-        for task in generate(args.seed, fixture, settings):
+        for task in tasks:
             row = run(task, fixture, settings, client)
             rows.append(row)
             print(json.dumps(row, ensure_ascii=False), file=stream, flush=True)

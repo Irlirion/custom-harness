@@ -14,3 +14,7 @@ min_total = 10
 min_per_case = 2
 catalog_size = 30
 fixture = "catalog.toml"
+
+[fc0]
+trials = 3
+fixture = "protocol.toml"

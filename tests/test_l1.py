@@ -33,16 +33,28 @@ class L1Tests(unittest.TestCase):
         target = self.task.target
         query = f"{target.domain} {target.field}"
         steps = []
-        calls = [("search", dict(query=query)), ("load", dict(id=target.id)),
-                 ("invoke", dict(id=target.id, args=dict(name=self.task.record)))]
+        calls = [
+            ("search", dict(query=query)),
+            ("load", dict(id=target.id)),
+            ("invoke", dict(id=target.id, args=dict(name=self.task.record))),
+        ]
         for name, args in calls:
             fn = dict(name=name, arguments=json.dumps(args))
             call = dict(type="function", id=name, function=fn)
-            steps.append(dict(role="assistant", finish="tool_calls", tool_calls=[call],
-                              reply_id=name, reply=self.registry.execute(name, fn["arguments"])))
+            steps.append(
+                dict(
+                    role="assistant",
+                    finish="tool_calls",
+                    tool_calls=[call],
+                    reply_id=name,
+                    reply=self.registry.execute(name, fn["arguments"]),
+                )
+            )
         steps.append(dict(role="assistant", finish="stop", content=target.value))
         self.assertEqual(evaluate(self.task, steps, self.fixture, self.settings), (True, True))
-        self.assertEqual(evaluate(self.task, steps[-1:], self.fixture, self.settings), (False, True))
+        self.assertEqual(
+            evaluate(self.task, steps[-1:], self.fixture, self.settings), (False, True)
+        )
         steps[-2]["reply"]["value"] = "forged"
         with self.assertRaises(ValueError):
             evaluate(self.task, steps, self.fixture, self.settings)
@@ -50,7 +62,36 @@ class L1Tests(unittest.TestCase):
     def test_invalid_protocol(self):
         call = dict(type="function", id="x", function=dict(name="search", arguments="{}"))
         msg = dict(role="assistant", tool_calls=[call])
-        for message, reason in [(msg, "stop"), (msg, "tool_calls"), (dict(msg, role="tool"), "stop"),
-                                (dict(msg, tool_calls=False, content="x"), "stop")]:
+        for message, reason in [
+            (msg, "stop"),
+            (msg, "tool_calls"),
+            (dict(msg, role="tool"), "stop"),
+            (dict(msg, tool_calls=False, content="x"), "stop"),
+        ]:
             with self.assertRaises(ValueError):
                 validate(message, reason, {"x"})
+
+    def test_isolation_and_schema(self):
+        target = self.task.target
+        self.registry.execute("load", json.dumps(dict(id=target.id)))
+        invalid = json.dumps(dict(id=target.id, args=dict(name=self.task.record, extra=True)))
+        self.assertEqual(self.registry.execute("invoke", invalid)["error"], "invalid_args")
+        other = self.task.registry(self.fixture, self.settings)
+        self.assertEqual(other.execute("invoke", invalid)["error"], "load_required")
+
+    def test_holdout_and_uniqueness(self):
+        targets = [task.target for task in self.tasks if task.target]
+        pairs = {(target.domain, target.field) for target in targets}
+        self.assertEqual(len(pairs), len(targets))
+        for task in self.tasks:
+            if task.target:
+                self.assertIn(task.target.domain, self.fixture["holdout_domains"])
+                self.assertNotIn(task.target.value, task.prompt)
+                self.assertNotIn(task.target.id, task.prompt)
+
+    def test_report_rejects_partial_run(self):
+        from benchmarks.l1.audit import report
+
+        header = dict(settings=self.settings, fixture=self.fixture, seed=42)
+        with self.assertRaises(ValueError):
+            report([header])
