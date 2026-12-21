@@ -18,3 +18,12 @@ fixture = "catalog.toml"
 [fc0]
 trials = 3
 fixture = "protocol.toml"
+
+[telemetry]
+blocks = 5
+min_wins = 4
+lengths = [380, 1500]
+word = " green"
+tail = " Reply with one word."
+cache_output = 1
+phase_output = 17
