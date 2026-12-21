@@ -1,0 +1,88 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from benchmarks.evidence.report import summarize
+
+
+def incident(variant, seed=10, **fields):
+    return {
+        "seed": seed,
+        "variant": variant,
+        "stop": "final",
+        "seconds": 2.5,
+        "ordered": True,
+        "first": True,
+        "last": True,
+        "exact": True,
+        "events": [],
+        **fields,
+    }
+
+
+class EvidenceReportTests(unittest.TestCase):
+    def report(self, *rows):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "series.jsonl"
+            path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+            return summarize(path)
+
+    def test_strict_outcome_and_separate_catalog_and_costs(self):
+        report = self.report(
+            {"revision": "abc"},
+            {"catalog": "lazy", "schemas": 4, "usage": {"prompt_tokens": 400}},
+            incident("before", exact=False),
+            incident("after"),
+            incident("before", seed=11, ordered=False),
+            incident(
+                "after",
+                seed=11,
+                stop="error",
+                events=[
+                    {"kind": "summary", "usage": {"prompt_tokens": 55, "completion_tokens": 7}},
+                    {"kind": "turn", "compacted": True, "usage": {"prompt_tokens": 26}},
+                    {"kind": "turn", "usage": None},
+                ],
+            ),
+        )
+        self.assertTrue(report["paired"])
+        self.assertEqual(report["seed_ids"], [10, 11])
+        self.assertEqual(report["catalog"]["lazy"]["prompt_tokens"], 400)
+        before, after = (report["variants"][key] for key in ("before", "after"))
+        self.assertEqual((before["passed"], after["passed"]), (0, 1))
+        self.assertEqual(before["both_markers"], 2)
+        self.assertEqual(after["requests"], 3)
+        self.assertEqual(after["requests_without_complete_usage"], 2)
+        self.assertEqual(after["prompt_tokens"], 81)
+        self.assertEqual(after["completion_tokens"], 7)
+        self.assertEqual(after["compactions"], 1)
+        self.assertEqual(after["summaries"]["prompt_tokens"], 55)
+        self.assertEqual(after["seconds"], 5.0)
+        self.assertEqual(after["stops"], {"final": 1, "error": 1})
+
+    def test_refactor_uses_passed_and_labels_single_variant(self):
+        report = self.report(
+            {
+                "attempt": 1,
+                "variant": "after",
+                "stop": "final",
+                "seconds": 1,
+                "passed": True,
+                "requests": 2,
+                "events": [{"kind": "turn", "usage": None}],
+            }
+        )
+        self.assertFalse(report["paired"])
+        self.assertEqual(report["attempt_ids"], [1])
+        variant = report["variants"]["after"]
+        self.assertEqual(variant["passed"], 1)
+        self.assertEqual(variant["requests_without_events"], 1)
+        self.assertEqual(variant["requests_without_complete_usage"], 2)
+        self.assertIsNone(variant["prompt_tokens"])
+
+    def test_mismatched_and_duplicate_pairing_keys_fail(self):
+        with self.assertRaisesRegex(ValueError, "different pairing keys"):
+            self.report(incident("before"), incident("after", seed=20))
+        with self.assertRaisesRegex(ValueError, "duplicate before pairing key"):
+            self.report(incident("before"), incident("before"))
