@@ -1,4 +1,5 @@
 """Local protocol probe. Tools are fixtures, never shell commands."""
+import argparse
 import json
 import sys
 import time
@@ -44,13 +45,22 @@ def request(messages, tools):
         return json.load(r)
 
 
-def run_case(case, trial, send=request):
+def concise_reply(reply):
+    if reply.startswith('Code: '):
+        return reply.removeprefix('Code: ')
+    if reply.startswith('Invalid name.'):
+        return ('Ошибка имени. Повтори lookup, добавив префикс jade/ к исходному имени. '
+                'Пример: beta → jade/beta. Сохрани исходное имя после слеша.')
+    return reply
+
+
+def run_case(case, trial, send=request, *, concise=False):
     task, tools, expected, answer = CASES[case]
     messages = [dict(role='system', content='Для внешних данных используй инструменты. '
                      'Вызывай по одному инструменту за ход. Не выдумывай результаты.'),
                 dict(role='user', content=task)]
     steps = []
-    result = dict(case=case, trial=trial, ok=False, steps=steps)
+    result = dict(variant="concise" if concise else "original", case=case, trial=trial, ok=False, steps=steps)
     for index in range(len(expected) + 1):
         start = time.monotonic()
         step = {}
@@ -86,6 +96,8 @@ def run_case(case, trial, send=request):
                     raise ValueError('bad_search')
             elif actual != args:
                 raise ValueError('wrong_arguments')
+            if concise:
+                reply = concise_reply(reply)
             messages.extend([dict(role='assistant', content=m.get('content'), tool_calls=calls),
                              dict(role='tool', tool_call_id=call['id'], content=reply)])
         except urllib.error.HTTPError as e:
@@ -103,10 +115,13 @@ def run_case(case, trial, send=request):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--concise', action='store_true', help='Use FC0b tool responses')
+    options = parser.parse_args()
     passed = True
     for trial in range(1, 4):
         for case in CASES:
-            row = run_case(case, trial)
+            row = run_case(case, trial, concise=options.concise)
             print(json.dumps(row), flush=True)
             passed &= row['ok']
     sys.exit(0 if passed else 1)

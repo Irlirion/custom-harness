@@ -28,3 +28,13 @@ class ProbeTests(unittest.TestCase):
                                response('lookup', '{"name":"jade/alpha"}'), response(text='K91Q'))
         self.assertTrue(result['ok'])
         self.assertEqual(len(result['steps']), 3)
+
+    def test_concise_contract(self):
+        def send(messages, tools):
+            if len(messages) == 2:
+                return response('lookup', '{"name":"alpha"}')
+            self.assertEqual(messages[-1]['content'], 'K91Q')
+            self.assertEqual(messages[-1]['tool_call_id'], 'x')
+            return response(text='Code: K91Q')
+
+        self.assertFalse(run_case('direct', 1, send, concise=True)['ok'])
