@@ -24,6 +24,22 @@ exit "$rc"
 """
 
 
+def classify_error(error):
+    """Retain a reason code only. Never copy candidate output into the report."""
+    last = error.strip().splitlines()[-1] if error.strip() else ""
+    kind = last.partition(":")[0]
+    categories = {
+        "wrong example modules": "example_set",
+        "wrong example": "example_value",
+        "constants changed": "constants",
+        "missing delegation": "delegation",
+        "expected ": "behavior",
+        "No module named 'shared'": "missing_shared",
+    }
+    reason = next((name for phrase, name in categories.items() if phrase in last), "other")
+    return {"error": kind if kind.isidentifier() else "invalid_output", "category": reason}
+
+
 class Sandbox:
     def __init__(self, config):
         settings = config["sandbox"]
@@ -125,4 +141,4 @@ class Sandbox:
         error = result.stderr.decode(errors="replace")
         if result.returncode == 125 or "/verify.py" not in error:
             raise RuntimeError("verifier infrastructure failed")
-        return {"error": error.splitlines()[-1].split(":")[0][:60]}
+        return classify_error(error)
