@@ -1,0 +1,282 @@
+{
+  "seed": 3285943966,
+  "model": {
+    "id": "google/gemma-4-e2b",
+    "engine": "mlx-llm",
+    "config": {
+      "context_length": 8192,
+      "parallel": 4
+    },
+    "variant": "google/gemma-4-e2b@4bit"
+  },
+  "settings": {
+    "blocks": 5,
+    "min_wins": 4,
+    "lengths": [
+      380,
+      1500
+    ],
+    "word": " green",
+    "tail": " Reply with one word.",
+    "cache_output": 1,
+    "phase_output": 17
+  },
+  "groups": {
+    "380": [
+      {
+        "prime": {
+          "input": 424,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.3153
+        },
+        "repeat": {
+          "input": 424,
+          "cached": 418,
+          "output": 1,
+          "seconds": 0.0674
+        },
+        "control": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2854
+        }
+      },
+      {
+        "prime": {
+          "input": 424,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.3053
+        },
+        "control": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2877
+        },
+        "repeat": {
+          "input": 424,
+          "cached": 256,
+          "output": 1,
+          "seconds": 0.1657
+        }
+      },
+      {
+        "prime": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2792
+        },
+        "control": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2886
+        },
+        "repeat": {
+          "input": 424,
+          "cached": 256,
+          "output": 1,
+          "seconds": 0.1649
+        }
+      },
+      {
+        "prime": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2864
+        },
+        "control": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2812
+        },
+        "repeat": {
+          "input": 424,
+          "cached": 256,
+          "output": 1,
+          "seconds": 0.1622
+        }
+      },
+      {
+        "prime": {
+          "input": 424,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.2984
+        },
+        "repeat": {
+          "input": 424,
+          "cached": 418,
+          "output": 1,
+          "seconds": 0.061
+        },
+        "control": {
+          "input": 424,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.2881
+        }
+      }
+    ],
+    "1500": [
+      {
+        "prime": {
+          "input": 1544,
+          "cached": 11,
+          "output": 1,
+          "seconds": 3.5342
+        },
+        "repeat": {
+          "input": 1544,
+          "cached": 1536,
+          "output": 1,
+          "seconds": 0.1387
+        },
+        "control": {
+          "input": 1544,
+          "cached": 0,
+          "output": 1,
+          "seconds": 1.0399
+        }
+      },
+      {
+        "prime": {
+          "input": 1544,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.9841
+        },
+        "repeat": {
+          "input": 1544,
+          "cached": 1536,
+          "output": 1,
+          "seconds": 0.1069
+        },
+        "control": {
+          "input": 1544,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.9658
+        }
+      },
+      {
+        "prime": {
+          "input": 1544,
+          "cached": 29,
+          "output": 1,
+          "seconds": 0.9757
+        },
+        "repeat": {
+          "input": 1544,
+          "cached": 1536,
+          "output": 1,
+          "seconds": 0.0906
+        },
+        "control": {
+          "input": 1544,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.9614
+        }
+      },
+      {
+        "prime": {
+          "input": 1544,
+          "cached": 29,
+          "output": 1,
+          "seconds": 0.9609
+        },
+        "control": {
+          "input": 1544,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.9597
+        },
+        "repeat": {
+          "input": 1544,
+          "cached": 1536,
+          "output": 1,
+          "seconds": 0.0881
+        }
+      },
+      {
+        "prime": {
+          "input": 1544,
+          "cached": 11,
+          "output": 1,
+          "seconds": 0.9642
+        },
+        "control": {
+          "input": 1544,
+          "cached": 0,
+          "output": 1,
+          "seconds": 0.9564
+        },
+        "repeat": {
+          "input": 1544,
+          "cached": 1536,
+          "output": 1,
+          "seconds": 0.0896
+        }
+      }
+    ]
+  },
+  "phases": [
+    {
+      "input_tokens": 417,
+      "total_output_tokens": 17,
+      "reasoning_output_tokens": 15,
+      "tokens_per_second": 51.204819277108435,
+      "time_to_first_token_seconds": 0.274,
+      "prefill_seconds": null,
+      "progress": 0.9975369458128078,
+      "progress_rate": 1645.4209539920962
+    },
+    {
+      "input_tokens": 417,
+      "total_output_tokens": 17,
+      "reasoning_output_tokens": 15,
+      "tokens_per_second": 53.62776025236593,
+      "time_to_first_token_seconds": 0.267,
+      "prefill_seconds": null,
+      "progress": 0.9975369458128078,
+      "progress_rate": 1666.0352610441767
+    },
+    {
+      "input_tokens": 417,
+      "total_output_tokens": 17,
+      "reasoning_output_tokens": 15,
+      "tokens_per_second": 48.991354466858795,
+      "time_to_first_token_seconds": 0.291,
+      "prefill_seconds": null,
+      "progress": 0.9976019184652278,
+      "progress_rate": 1544.9607745366404
+    },
+    {
+      "input_tokens": 417,
+      "total_output_tokens": 17,
+      "reasoning_output_tokens": 15,
+      "tokens_per_second": 51.359516616314195,
+      "time_to_first_token_seconds": 0.295,
+      "prefill_seconds": null,
+      "progress": 0.9976019184652278,
+      "progress_rate": 1572.178489669398
+    },
+    {
+      "input_tokens": 417,
+      "total_output_tokens": 17,
+      "reasoning_output_tokens": 15,
+      "tokens_per_second": 50.595238095238095,
+      "time_to_first_token_seconds": 0.269,
+      "prefill_seconds": null,
+      "progress": 0.9975369458128078,
+      "progress_rate": 1670.3215265409185
+    }
+  ]
+}
