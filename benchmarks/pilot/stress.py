@@ -67,12 +67,14 @@ def run(client, config):
     )
     choice = response["choices"][0]
     events.append({"kind": "answer", "usage": response["usage"], "finish": choice["finish_reason"]})
+    text = (choice["message"].get("content") or "").strip()
     return {
         "model": model,
+        "contains_ticket": ticket in text,
+        "answer_chars": len(text),
         "rounds": reports,
         "events": events,
-        "exact": choice["finish_reason"] == "stop"
-        and (choice["message"].get("content") or "").strip() == ticket,
+        "exact": choice["finish_reason"] == "stop" and text == ticket,
     }
 
 

@@ -1,0 +1,69 @@
+{
+  "model": {
+    "id": "google/gemma-4-e2b",
+    "engine": "mlx-llm",
+    "config": {
+      "context_length": 8192,
+      "parallel": 4
+    },
+    "remaining_ttl_seconds": 1787,
+    "variant": "google/gemma-4-e2b@4bit"
+  },
+  "rounds": [
+    {
+      "estimated_before": 5725,
+      "estimated_after": 3226,
+      "ticket_in_summary": false,
+      "skill_active": true,
+      "task_preserved": true,
+      "pairs_intact": true
+    },
+    {
+      "estimated_before": 8720,
+      "estimated_after": 3226,
+      "ticket_in_summary": false,
+      "skill_active": true,
+      "task_preserved": true,
+      "pairs_intact": true
+    }
+  ],
+  "events": [
+    {
+      "kind": "summary",
+      "usage": {
+        "prompt_tokens": 1476,
+        "completion_tokens": 384,
+        "total_tokens": 1860,
+        "completion_tokens_details": {
+          "reasoning_tokens": 382
+        }
+      },
+      "finish": "length"
+    },
+    {
+      "kind": "summary",
+      "usage": {
+        "prompt_tokens": 2751,
+        "completion_tokens": 384,
+        "total_tokens": 3135,
+        "completion_tokens_details": {
+          "reasoning_tokens": 367
+        }
+      },
+      "finish": "length"
+    },
+    {
+      "kind": "answer",
+      "usage": {
+        "prompt_tokens": 1657,
+        "completion_tokens": 1024,
+        "total_tokens": 2681,
+        "completion_tokens_details": {
+          "reasoning_tokens": 237
+        }
+      },
+      "finish": "length"
+    }
+  ],
+  "exact": false
+}

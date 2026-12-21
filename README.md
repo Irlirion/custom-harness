@@ -2,7 +2,7 @@
 
 Экспериментальный агент для задач программирования на Python 3.12+ с управлением зависимостями через uv.
 
-**Статус** — локальная google/gemma-4-e2b прошла L1 (11/12). Длинные задачи и сравнение A–I впереди.
+**Статус** — завершены [проверки E2B на 8K и 32K](specs/001-agent/e2b.md) и [пилот A/P на 8K](specs/001-agent/pilot.md). В основной серии обе группы получили 0/3. Сравнение A–I пока не проводилось.
 
 1. [Требования и критерии приёмки](specs/001-agent/spec.md)
 2. [Варианты решения и план эксперимента](specs/001-agent/plan.md)
@@ -61,3 +61,22 @@ uv run --locked python -m benchmarks.l1 runs/new.jsonl --server-version 0.4.32+3
 ## Матрица моделей
 
 [План сравнения](specs/001-agent/plan.md#расширение-матрицы-моделей) охватывает Gemma E2B и 12B QAT с окнами 8192 и 32768. Для FC0, L1 и телеметрии передайте, например, `--config configs/12b-qat-8192.toml`. Профили используют общие параметры из local.toml и сверяют модель, формат весов, движок и размер окна с уже загруженным экземпляром. Профиль не переключает модель. Без профиля остаются настройки E2B из local.toml.
+
+## Пилот A/P
+
+Пересчёт опубликованных измерений без запуска модели и контейнеров:
+
+```sh
+uv run --locked python -m benchmarks.pilot.report specs/001-agent/data/e2b-8192/{A,P}.jsonl
+```
+
+Для нового запуска требуется локальный Docker Desktop с контекстом desktop-linux, Linux-образ из [конфигурации](configs/pilot.toml) и уже загруженная E2B 8192. Команды модели выполняются только в контейнерах. Указанные пути должны быть свободны.
+
+```sh
+docker --context desktop-linux pull python:3.12-slim
+uv run --locked python -m benchmarks.pilot runs/control.jsonl --config configs/e2b-8192.toml --variant A
+uv run --locked python -m benchmarks.pilot runs/improved.jsonl --config configs/e2b-8192.toml --variant P
+uv run --locked python -m benchmarks.pilot.stress runs/stress.json --config configs/e2b-8192.toml
+```
+
+Образ запускается по digest, поэтому при смене тега скачайте точную ссылку из sandbox.image. Для дополнительной диагностической пары используйте новые файлы и флаги `--max-tokens 2048 --attempts 1`. Метрики исходного пилота относятся к версиям из манифестов. Последующие исправления тестируются отдельно.
