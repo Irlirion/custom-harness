@@ -36,6 +36,7 @@ def _usage(events, requests=None):
 
 def _variant(rows, series):
     requests = 0
+    compactions = 0
     events = []
     for row in rows:
         observed = row["events"]
@@ -48,29 +49,43 @@ def _variant(rows, series):
         count = row.get("requests", len(observed))
         if type(count) is not int or count < len(observed):
             raise ValueError("invalid request count")
+        compacted = row.get(
+            "compactions", sum(event.get("compacted") is True for event in observed)
+        )
+        if type(compacted) is not int or compacted < 0:
+            raise ValueError("invalid compaction count")
+        compactions += compacted
         events.extend(observed)
         requests += count
     report = {
         "attempts": len(rows),
         "passed": sum(
             row["stop"] == "final" and row["ordered"] and row["exact"]
-            if series == "incident"
+            if series in ("incident", "replay")
             else row["passed"]
             for row in rows
         ),
         "seconds": round(sum(row["seconds"] for row in rows), 3),
         "stops": dict(Counter(row["stop"] for row in rows)),
         **_usage(events, requests),
-        "compactions": sum(event.get("compacted") is True for event in events),
+        "compactions": compactions,
         "summaries": _usage([event for event in events if event.get("kind") == "summary"]),
     }
-    if series == "incident":
+    if series in ("incident", "replay"):
         report.update(
             ordered=sum(row["ordered"] for row in rows),
             exact=sum(row["exact"] for row in rows),
             first_marker=sum(row["first"] for row in rows),
             last_marker=sum(row["last"] for row in rows),
             both_markers=sum(row["first"] and row["last"] for row in rows),
+        )
+    if series == "replay":
+        report.update(
+            final_requests=_usage(
+                [event for event in events if event.get("kind", "turn") == "turn"]
+            ),
+            first_marker_in_prompt=sum(row["first_in_prompt"] for row in rows),
+            last_marker_in_prompt=sum(row["last_in_prompt"] for row in rows),
         )
     return report
 
@@ -100,10 +115,12 @@ def summarize(path: Path):
                     catalog[name] = {"schemas": row["schemas"], **_usage([row])}
                     continue
                 kind = "incident" if "seed" in row else "refactor"
+                if row.get("experiment") == "replay" and kind == "incident":
+                    kind = "replay"
                 if series is not None and kind != series:
-                    raise ValueError("mixed incident and refactor records")
+                    raise ValueError("mixed evidence series")
                 series = kind
-                identity = row["seed"] if kind == "incident" else row["attempt"]
+                identity = row["attempt"] if kind == "refactor" else row["seed"]
                 variant = row["variant"]
                 if type(identity) is not int or variant not in {"before", "after"}:
                     raise ValueError("invalid variant or pairing key")
@@ -115,8 +132,10 @@ def summarize(path: Path):
                 if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < 0:
                     raise ValueError("invalid elapsed seconds")
                 criteria = (
-                    ("ordered", "first", "last", "exact") if kind == "incident" else ("passed",)
+                    ("passed",) if kind == "refactor" else ("ordered", "first", "last", "exact")
                 )
+                if kind == "replay":
+                    criteria += ("first_in_prompt", "last_in_prompt")
                 if any(type(row.get(key)) is not bool for key in criteria):
                     raise ValueError("missing or invalid outcome flags")
                 groups[variant][identity] = row
@@ -132,7 +151,7 @@ def summarize(path: Path):
         "series": series,
         "manifest": manifest,
         "paired": paired,
-        "seed_ids" if series == "incident" else "attempt_ids": sorted(next(iter(groups.values()))),
+        "attempt_ids" if series == "refactor" else "seed_ids": sorted(next(iter(groups.values()))),
         "catalog": catalog,
         "variants": {
             variant: _variant(group.values(), series) for variant, group in groups.items()

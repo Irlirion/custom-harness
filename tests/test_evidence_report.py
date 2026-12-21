@@ -86,3 +86,27 @@ class EvidenceReportTests(unittest.TestCase):
             self.report(incident("before"), incident("after", seed=20))
         with self.assertRaisesRegex(ValueError, "duplicate before pairing key"):
             self.report(incident("before"), incident("before"))
+
+    def test_replay_surfaces_compactions_during_fixed_calls_and_final_usage(self):
+        row = incident(
+            "after",
+            experiment="replay",
+            compactions=3,
+            first_in_prompt=True,
+            last_in_prompt=True,
+            events=[
+                {"kind": "summary", "usage": {"prompt_tokens": 10, "completion_tokens": 2}},
+                {"kind": "turn", "usage": {"prompt_tokens": 31, "completion_tokens": 3}},
+            ],
+        )
+        report = self.report(row)
+        self.assertEqual(report["series"], "replay")
+        after = report["variants"]["after"]
+        self.assertEqual(after["passed"], 1)
+        self.assertEqual(after["compactions"], 3)
+        self.assertEqual(after["first_marker_in_prompt"], 1)
+        self.assertEqual(after["last_marker_in_prompt"], 1)
+        self.assertEqual(after["prompt_tokens"], 41)
+        self.assertEqual(after["final_requests"]["prompt_tokens"], 31)
+        with self.assertRaisesRegex(ValueError, "mixed evidence series"):
+            self.report(incident("before"), row)
