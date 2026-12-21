@@ -123,8 +123,12 @@ class Tools:
         self.active.add(key)
         if key in self._skills:
             return f"Skill {key}. Follow these instructions:\n{entry['instructions']}", "skill"
-        example = json.dumps({"id": key, "value": entry["example"]}, ensure_ascii=False)
-        return f"Tool {key}. {entry['argument']}\nCall invoke with {example}", "schema"
+        contract = (
+            f"Tool {key}. {entry['argument']} "
+            f"Use invoke with id={key} and value taken from the task. "
+            "Follow the user's output format exactly. If only a value was requested, omit all commentary."
+        )
+        return contract, "schema"
 
     def _skill_feedback(self, key: str) -> Result:
         if key not in self.active:

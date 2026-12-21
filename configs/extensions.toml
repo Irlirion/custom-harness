@@ -113,7 +113,6 @@ description = "Execute a Python script in the project sandbox"
 keywords = "python execute script multiline automation питон python скрипт пакетная автоматизация"
 field = "code"
 argument = "Pass the complete Python code as the value string, with no Markdown fences or shell command."
-example = "print('hello')"
 argv = ["python", "-B", "-c"]
 
 [tools.read_text]
@@ -121,7 +120,6 @@ description = "Read the first 8192 bytes of a text file"
 keywords = "read text open source file content файл текст читать содержимое исходник"
 field = "path"
 argument = "Pass one project-relative text file path as value. Output is limited to {bytes} bytes."
-example = "README.md"
 argv = ["head", "-c", "{bytes}", "--"]
 byte_limit = 8192
 
@@ -130,7 +128,6 @@ description = "Read the last 8192 bytes of a text file"
 keywords = "tail end last log text lines конец хвост последние строки лог"
 field = "path"
 argument = "Pass one project-relative file path as value. Output is limited to the last {bytes} bytes."
-example = "build.log"
 argv = ["tail", "-c", "{bytes}", "--"]
 byte_limit = 8192
 
@@ -139,7 +136,6 @@ description = "Validate and pretty-print a JSON file"
 keywords = "json validate format pretty проверить валидация форматировать"
 field = "path"
 argument = "Pass one project-relative JSON file path as value."
-example = "config.json"
 argv = ["python", "-B", "-m", "json.tool"]
 
 [tools.check_python]
@@ -147,7 +143,6 @@ description = "Check syntax of a Python source file without running it"
 keywords = "python syntax parse ast синтаксис парсинг исходник"
 field = "path"
 argument = "Pass one project-relative Python file path as value."
-example = "app.py"
 argv = ["python", "-B", "-c", "import ast, sys, tokenize; p = sys.argv[1]; f = tokenize.open(p); ast.parse(f.read(), filename=p)"]
 
 [tools.count_lines]
@@ -155,7 +150,6 @@ description = "Count newline characters in a file"
 keywords = "wc count line size строки количество подсчёт"
 field = "path"
 argument = "Pass one project-relative file path as value."
-example = "build.log"
 argv = ["wc", "-l", "--"]
 
 [tools.file_size]
@@ -163,7 +157,6 @@ description = "Count bytes in a file"
 keywords = "wc size bytes length размер байты объём"
 field = "path"
 argument = "Pass one project-relative file path as value."
-example = "data.json"
 argv = ["wc", "-c", "--"]
 
 [tools.hash_file]
@@ -171,5 +164,4 @@ description = "Calculate a file checksum for artifact verification"
 keywords = "checksum digest integrity sha256 хеш сумма целостность"
 field = "path"
 argument = "Pass one project-relative file path as value."
-example = "artifact.tar"
 argv = ["sha256sum", "--"]

@@ -177,6 +177,7 @@ def trial(case, config, client):
         "skill_loaded": observer.skill_loaded,
         "tool_loaded": observer.tool_loaded,
         "invoked": observer.invoked,
+        "contains": case.expected in answer,
         "exact": exact,
         "passed": observer.invoked and exact,
         "events": events,

@@ -103,3 +103,9 @@ class ExtensionsTests(unittest.TestCase):
         self.assertIn("tail_text", reply)
         self.assertIn("bash", reply)
         self.assertEqual(len(self.commands), 1)
+
+    def test_contract_uses_no_example_project_path(self):
+        reply, status = self.call("load", id="inspect_json")
+        self.assertEqual(status, "schema")
+        self.assertNotIn("config.json", reply)
+        self.assertIn("value", reply)
