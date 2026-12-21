@@ -24,6 +24,9 @@ def _usage(events, requests=None):
         for row in rows
     )
     return {
+        "total_tokens": sum(sum(values) for values in valid.values())
+        if complete == requests
+        else None,
         "requests": requests,
         "requests_without_complete_usage": requests - complete,
         "requests_without_events": requests - len(rows),
@@ -157,6 +160,13 @@ def summarize(path: Path):
                     criteria += ("first_in_prompt", "last_in_prompt")
                 if any(type(row.get(key)) is not bool for key in criteria):
                     raise ValueError("missing or invalid outcome flags")
+                if kind == "refactor" and "checks" in row:
+                    success = row["stop"] == "final" and row["checks"] == {
+                        "modules": 12,
+                        "cases": 840,
+                    }
+                    if success != row["passed"]:
+                        raise ValueError("inconsistent external checks")
                 groups[variant][identity] = row
             except (ValueError, KeyError, TypeError) as error:
                 raise ValueError(f"{path}:{index}: {error}") from error

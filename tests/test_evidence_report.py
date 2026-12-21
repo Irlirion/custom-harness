@@ -112,22 +112,36 @@ class EvidenceReportTests(unittest.TestCase):
             self.report(incident("before"), row)
 
     def test_extension_trials_require_discovery_and_exact_answer(self):
-        row = dict(
-            seed=44,
-            case="file",
-            stop="final",
-            seconds=0.1,
-            events=[],
-            skill_loaded=True,
-            tool_loaded=True,
-            invoked=True,
-            contains=True,
-            exact=False,
-            passed=False,
-        )
+        row = {
+            "seed": 44,
+            "case": "file",
+            "stop": "final",
+            "seconds": 0.1,
+            "events": [],
+            "skill_loaded": True,
+            "tool_loaded": True,
+            "invoked": True,
+            "contains": True,
+            "exact": False,
+            "passed": False,
+        }
         result = self.report(row)["variants"]["after"]
         self.assertEqual(result["invoked"], 1)
         self.assertEqual(result["contains"], 1)
         self.assertEqual(result["passed"], 0)
         with self.assertRaises(ValueError):
             self.report(dict(row, passed=True))
+
+    def test_external_checks_override_a_false_claim_of_success(self):
+        with self.assertRaisesRegex(ValueError, "external checks"):
+            self.report(
+                {
+                    "attempt": 1,
+                    "variant": "after",
+                    "events": [],
+                    "stop": "final",
+                    "seconds": 0.1,
+                    "passed": True,
+                    "checks": {"error": "failed"},
+                }
+            )

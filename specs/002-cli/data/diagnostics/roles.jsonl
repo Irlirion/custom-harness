@@ -1,0 +1,4 @@
+{"profile": "google/gemma-4-e2b", "placement": "absent", "usage": {"prompt_tokens": 396, "completion_tokens": 26, "total_tokens": 422, "completion_tokens_details": {"reasoning_tokens": 0}}, "contains": false}
+{"profile": "google/gemma-4-e2b", "placement": "assistant", "usage": {"prompt_tokens": 396, "completion_tokens": 26, "total_tokens": 422, "completion_tokens_details": {"reasoning_tokens": 0}}, "contains": false}
+{"profile": "google/gemma-4-e2b", "placement": "user", "usage": {"prompt_tokens": 489, "completion_tokens": 18, "total_tokens": 507, "completion_tokens_details": {"reasoning_tokens": 0}}, "contains": false}
+{"profile": "google/gemma-4-e2b", "placement": "tool_suffix", "usage": {"prompt_tokens": 490, "completion_tokens": 16, "total_tokens": 506, "completion_tokens_details": {"reasoning_tokens": 0}}, "contains": true}

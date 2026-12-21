@@ -43,9 +43,28 @@ def _terminal(client, messages, tools, max_tokens):
 def diversify(files, seed):
     """Replace repetitive lines with deterministic combinations of build observations."""
     rng = random.Random(seed)
-    components = "cache index parser database config registry reader writer compiler".split()
-    steps = "upload integration review cleanup deployment backup migration setup".split()
-    states = "finished pending started queued checked skipped".split()
+    components = [
+        "cache",
+        "index",
+        "parser",
+        "database",
+        "config",
+        "registry",
+        "reader",
+        "writer",
+        "compiler",
+    ]
+    steps = [
+        "upload",
+        "integration",
+        "review",
+        "cleanup",
+        "deployment",
+        "backup",
+        "migration",
+        "setup",
+    ]
+    states = ["finished", "pending", "started", "queued", "checked", "skipped"]
     for name, text in files.items():
         first, *body, last = text.splitlines()
         rows = [
