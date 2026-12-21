@@ -27,3 +27,10 @@ word = " green"
 tail = " Reply with one word."
 cache_output = 1
 phase_output = 17
+
+[responses]
+short_window = 8192
+short_words = 400
+long_words = 8500
+filler = " green"
+prompt = "Build name: {name}. Ignore the following padding.\n{padding}\nUse lookup to retrieve the code for the build named at the start. Reply with the code only, with no label."
