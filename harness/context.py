@@ -112,7 +112,6 @@ class Context:
         self.threshold = config.get("compact_threshold", 0.85)
         self.target = config.get("compact_target", 0.55)
         self.summary_limit = config.get("summary_max_tokens", 512)
-        self.enabled = config.get("compact", True)
         if not 0 < self.target < self.threshold <= 1:
             raise ValueError("compact_target must be below compact_threshold, within (0, 1]")
         self.turns: list[list[Message]] = []
@@ -216,14 +215,10 @@ class Context:
 
     def compact(self, summarize: Summary, force: bool = False) -> bool:
         before = self.estimate()
-        if (
-            not force
-            and before <= self.budget
-            and (not self.enabled or before < self.threshold * self.budget)
-        ):
+        if not force and before < self.threshold * self.budget:
             return False
         minimum = self._cost(self.base)
-        if not self.enabled or not self.turns or minimum >= self.budget:
+        if not self.turns or minimum >= self.budget:
             if force or before > self.budget:
                 raise OverflowError("context_budget_exceeded")
             return False

@@ -132,7 +132,6 @@ def run(task, client, shell, config, emit):
             "compact_target": budget["target"],
             "context_margin": budget["margin"],
             "summary_max_tokens": budget["summary_tokens"],
-            "compact": True,
         },
     )
     seen = set()
