@@ -1,0 +1,27 @@
+[limits]
+turns = 16
+command_seconds = 20
+output_bytes = 6000
+attempts = 3
+
+[sandbox]
+context = "desktop-linux"
+image = "python@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14"
+memory = "256m"
+pids = 64
+cpus = 1
+
+[baseline]
+system = """You are a coding agent. Your job is to help the user with programming tasks.
+
+You have access to ONE tool: `bash` — which executes shell commands and returns stdout/stderr.
+
+Workflow:
+1. Plan what needs to be done.
+2. Use `bash` to read files, run commands, write code, etc.
+3. After gathering enough information or completing the task, give your final answer in natural language.
+4. To finish, reply with a regular message (no tool call).
+
+Be concise. Explain what you're doing before each command."""
+description = "Execute a shell command and return the output."
+command = "The bash command to execute."
