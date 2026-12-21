@@ -1,0 +1,17 @@
+[series]
+seconds = 360
+
+[[stages]]
+id = "resolve"
+requests = 6
+prompt = """Return only the full definition def resolve(cli, env, file, key, legacy, default): as Python source, with no prose. This is the shared resolver for the public task below. Each of cli, env, and file is a dictionary mapping strings to strings. Check the dictionaries in that order. In each dictionary, check whether key is present first, then whether legacy is present. If either is present, return the value stored under that name immediately, even when it is the empty string. Names are case-sensitive. If neither name is present in any dictionary, return default. Leave all three dictionaries unchanged. Use no global environment state."""
+
+[[stages]]
+id = "read"
+requests = 5
+prompt = """Return only the full definition def read(cli, env, file): as Python source, with no prose. Your one function will replace read in each existing configuration module. The module already supplies the globals shared, KEY, LEGACY, and DEFAULT. At every call, call shared.resolve with the three supplied dictionaries and this module's KEY, LEGACY, and DEFAULT, in that exact order. Return the result. The function must look up shared.resolve on the module at call time. Put the complete delegation in the function body. Do not write imports or redefine the constants."""
+
+[[stages]]
+id = "example"
+requests = 5
+prompt = """Return only the full definition def example(KEY, LEGACY, DEFAULT) -> dict: as Python source, with no prose. The three arguments are the new key, old key, and default value for one configuration module. Return a Python dictionary with exactly one entry. Use the actual string passed in KEY as the dictionary key and the actual value passed in DEFAULT as its value, even if DEFAULT is the empty string. Do not include LEGACY or the module name. The surrounding batch process will call your function separately for each module and collect the returned dictionaries."""
