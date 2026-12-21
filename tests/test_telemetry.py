@@ -26,3 +26,16 @@ class TelemetryTests(unittest.TestCase):
         group["control"]["input"] = 99
         with self.assertRaises(ValueError):
             summarize([group])
+
+    def test_published_measurements(self):
+        import json
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parents[1] / "specs/001-agent/data/cache.json"
+        evidence = json.loads(path.read_text())
+        settings = evidence["settings"]
+        self.assertEqual(len(evidence["phases"]), settings["blocks"])
+        for length in settings["lengths"]:
+            groups = evidence["groups"][str(length)]
+            self.assertEqual(len(groups), settings["blocks"])
+            self.assertGreaterEqual(summarize(groups)["wins"], settings["min_wins"])
