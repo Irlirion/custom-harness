@@ -2,22 +2,24 @@
 
 
 def schema(fields):
-    return dict(
-        type="object",
-        required=list(fields),
-        additionalProperties=False,
-        properties={name: {"type": kind} for name, kind in fields.items()},
-    )
+    return {
+        "type": "object",
+        "required": list(fields),
+        "additionalProperties": False,
+        "properties": {name: {"type": kind} for name, kind in fields.items()},
+    }
 
 
 def definitions(tools):
     return [
-        dict(
-            type="function",
-            function=dict(
-                name=name, description=spec["description"], parameters=schema(spec["fields"])
-            ),
-        )
+        {
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": spec["description"],
+                "parameters": schema(spec["fields"]),
+            },
+        }
         for name, spec in tools.items()
     ]
 

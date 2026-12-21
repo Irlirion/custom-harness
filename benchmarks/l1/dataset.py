@@ -1,4 +1,5 @@
 """Generate reproducible synthetic records, independently of model output."""
+
 import itertools
 import random
 from dataclasses import dataclass

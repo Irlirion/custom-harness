@@ -1,4 +1,5 @@
 """Configuration and acceptance rules for the historical FC0 probe."""
+
 from .client import DEFAULT_CONFIG, read_config
 
 

@@ -1,4 +1,5 @@
 """Summarize one complete FC0 series from JSONL on stdin."""
+
 import argparse
 import json
 import sys

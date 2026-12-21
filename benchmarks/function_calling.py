@@ -1,4 +1,5 @@
 """FC0 transport probe. Expected calls come from the historical test fixture."""
+
 import argparse
 import json
 import sys
@@ -6,9 +7,9 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError
 
-from .client import Client, DEFAULT_CONFIG, validate
-from .schema import definitions, matches
+from .client import DEFAULT_CONFIG, Client, validate
 from .protocol import accepted, load_protocol
+from .schema import definitions, matches
 
 
 def run_case(case, trial, send, *, concise=False, fixture=None):
@@ -17,13 +18,17 @@ def run_case(case, trial, send, *, concise=False, fixture=None):
     spec = fixture["cases"][case]
     tools = definitions({name: fixture["tools"][name] for name in spec["tools"]})
     messages = [
-        dict(role="system", content=fixture["system"]),
-        dict(role="user", content=spec["task"]),
+        {"role": "system", "content": fixture["system"]},
+        {"role": "user", "content": spec["task"]},
     ]
     steps, seen = [], set()
-    result = dict(
-        variant="concise" if concise else "original", case=case, trial=trial, ok=False, steps=steps
-    )
+    result = {
+        "variant": "concise" if concise else "original",
+        "case": case,
+        "trial": trial,
+        "ok": False,
+        "steps": steps,
+    }
     for expected in [*spec["expected"], None]:
         start = time.monotonic()
         step = {}
@@ -50,8 +55,8 @@ def run_case(case, trial, send, *, concise=False, fixture=None):
             reply = target.get("concise", target["reply"]) if concise else target["reply"]
             messages.extend(
                 [
-                    dict(role="assistant", content=message.get("content"), tool_calls=[call]),
-                    dict(role="tool", tool_call_id=call["id"], content=reply),
+                    {"role": "assistant", "content": message.get("content"), "tool_calls": [call]},
+                    {"role": "tool", "tool_call_id": call["id"], "content": reply},
                 ]
             )
         except HTTPError as exc:

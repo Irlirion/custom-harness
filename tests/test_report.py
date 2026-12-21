@@ -9,7 +9,7 @@ from benchmarks.report import summarize
 class ReportTests(unittest.TestCase):
     def test_gate(self):
         rows = [
-            dict(case=c, trial=i, ok=True, steps=[])
+            {"case": c, "trial": i, "ok": True, "steps": []}
             for c in load_protocol()[1]["cases"]
             for i in range(1, 4)
         ]

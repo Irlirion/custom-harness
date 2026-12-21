@@ -1,4 +1,5 @@
 """Shared Chat Completions transport and single-call protocol checks."""
+
 import json
 import tomllib
 import urllib.request

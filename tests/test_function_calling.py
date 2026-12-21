@@ -7,16 +7,16 @@ def response(name=None, args="{}", text="", reason=None, key="x"):
     calls = (
         []
         if not name
-        else [dict(id=key, type="function", function=dict(name=name, arguments=args))]
+        else [{"id": key, "type": "function", "function": {"name": name, "arguments": args}}]
     )
-    return dict(
-        choices=[
-            dict(
-                message=dict(role="assistant", content=text, tool_calls=calls),
-                finish_reason=reason or ("tool_calls" if calls else "stop"),
-            )
+    return {
+        "choices": [
+            {
+                "message": {"role": "assistant", "content": text, "tool_calls": calls},
+                "finish_reason": reason or ("tool_calls" if calls else "stop"),
+            }
         ]
-    )
+    }
 
 
 class ProbeTests(unittest.TestCase):

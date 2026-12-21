@@ -24,7 +24,7 @@ class L1Tests(unittest.TestCase):
         self.assertNotIn("parameters", hits[0])
 
     def test_permissions(self):
-        args = json.dumps(dict(id=self.task.target.id, args=dict(name=self.task.record)))
+        args = json.dumps({"id": self.task.target.id, "args": {"name": self.task.record}})
         self.assertEqual(self.registry.execute("invoke", args)["error"], "load_required")
         self.assertIn("error", self.registry.execute("load", '{"id":"unknown"}'))
         self.assertIn("error", self.registry.execute("invoke", "{"))
@@ -34,23 +34,23 @@ class L1Tests(unittest.TestCase):
         query = f"{target.domain} {target.field}"
         steps = []
         calls = [
-            ("search", dict(query=query)),
-            ("load", dict(id=target.id)),
-            ("invoke", dict(id=target.id, args=dict(name=self.task.record))),
+            ("search", {"query": query}),
+            ("load", {"id": target.id}),
+            ("invoke", {"id": target.id, "args": {"name": self.task.record}}),
         ]
         for name, args in calls:
-            fn = dict(name=name, arguments=json.dumps(args))
-            call = dict(type="function", id=name, function=fn)
+            fn = {"name": name, "arguments": json.dumps(args)}
+            call = {"type": "function", "id": name, "function": fn}
             steps.append(
-                dict(
-                    role="assistant",
-                    finish="tool_calls",
-                    tool_calls=[call],
-                    reply_id=name,
-                    reply=self.registry.execute(name, fn["arguments"]),
-                )
+                {
+                    "role": "assistant",
+                    "finish": "tool_calls",
+                    "tool_calls": [call],
+                    "reply_id": name,
+                    "reply": self.registry.execute(name, fn["arguments"]),
+                }
             )
-        steps.append(dict(role="assistant", finish="stop", content=target.value))
+        steps.append({"role": "assistant", "finish": "stop", "content": target.value})
         self.assertEqual(evaluate(self.task, steps, self.fixture, self.settings), (True, True))
         self.assertEqual(
             evaluate(self.task, steps[-1:], self.fixture, self.settings), (False, True)
@@ -60,8 +60,8 @@ class L1Tests(unittest.TestCase):
             evaluate(self.task, steps, self.fixture, self.settings)
 
     def test_invalid_protocol(self):
-        call = dict(type="function", id="x", function=dict(name="search", arguments="{}"))
-        msg = dict(role="assistant", tool_calls=[call])
+        call = {"type": "function", "id": "x", "function": {"name": "search", "arguments": "{}"}}
+        msg = {"role": "assistant", "tool_calls": [call]}
         for message, reason in [
             (msg, "stop"),
             (msg, "tool_calls"),
@@ -73,8 +73,8 @@ class L1Tests(unittest.TestCase):
 
     def test_isolation_and_schema(self):
         target = self.task.target
-        self.registry.execute("load", json.dumps(dict(id=target.id)))
-        invalid = json.dumps(dict(id=target.id, args=dict(name=self.task.record, extra=True)))
+        self.registry.execute("load", json.dumps({"id": target.id}))
+        invalid = json.dumps({"id": target.id, "args": {"name": self.task.record, "extra": True}})
         self.assertEqual(self.registry.execute("invoke", invalid)["error"], "invalid_args")
         other = self.task.registry(self.fixture, self.settings)
         self.assertEqual(other.execute("invoke", invalid)["error"], "load_required")
@@ -92,6 +92,6 @@ class L1Tests(unittest.TestCase):
     def test_report_rejects_partial_run(self):
         from benchmarks.l1.audit import report
 
-        header = dict(settings=self.settings, fixture=self.fixture, seed=42)
+        header = {"settings": self.settings, "fixture": self.fixture, "seed": 42}
         with self.assertRaises(ValueError):
             report([header])

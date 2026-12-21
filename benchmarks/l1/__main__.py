@@ -1,4 +1,5 @@
 """Run an isolated, read-only catalogue pilot against LM Studio."""
+
 import argparse
 import json
 import secrets
@@ -8,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError
 
-from benchmarks.client import Client, DEFAULT_CONFIG, read_config, validate
+from benchmarks.client import DEFAULT_CONFIG, Client, read_config, validate
 from benchmarks.schema import definitions
 
 from .audit import report
@@ -19,8 +20,8 @@ def run(task, fixture, settings, client):
     registry = task.registry(fixture, settings)
     tools = definitions(fixture["tools"])
     messages = [
-        dict(role="system", content=fixture["system"].format(missing=fixture["missing"])),
-        dict(role="user", content=task.prompt),
+        {"role": "system", "content": fixture["system"].format(missing=fixture["missing"])},
+        {"role": "user", "content": task.prompt},
     ]
     steps, seen = [], set()
     for _ in range(settings["max_turns"]):
@@ -42,12 +43,12 @@ def run(task, fixture, settings, client):
             step.update(tool_calls=[call], reply_id=call["id"], reply=reply)
             messages.extend(
                 [
-                    dict(role="assistant", content=message.get("content"), tool_calls=[call]),
-                    dict(
-                        role="tool",
-                        tool_call_id=call["id"],
-                        content=json.dumps(reply, ensure_ascii=False),
-                    ),
+                    {"role": "assistant", "content": message.get("content"), "tool_calls": [call]},
+                    {
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "content": json.dumps(reply, ensure_ascii=False),
+                    },
                 ]
             )
         except HTTPError as exc:
@@ -68,7 +69,7 @@ def run(task, fixture, settings, client):
             break
         finally:
             step["seconds"] = round(time.monotonic() - start, 3)
-    return dict(case=task.case, block=task.block, steps=steps)
+    return {"case": task.case, "block": task.block, "steps": steps}
 
 
 def main():
@@ -84,15 +85,15 @@ def main():
     client = Client(**config["client"])
     tasks = list(generate(args.seed, fixture, settings))
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    header = dict(
-        seed=args.seed,
-        revision=revision,
-        server_version=args.server_version,
-        model=client.instance(),
-        client=client.settings,
-        settings=settings,
-        fixture=fixture,
-    )
+    header = {
+        "seed": args.seed,
+        "revision": revision,
+        "server_version": args.server_version,
+        "model": client.instance(),
+        "client": client.settings,
+        "settings": settings,
+        "fixture": fixture,
+    }
     rows = [header]
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with args.output.open("x") as stream:

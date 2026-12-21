@@ -1,9 +1,11 @@
 """Offline evaluator. Reconstruct the gold data and replay each observed tool call."""
+
 import json
 import sys
 from collections import defaultdict
 
 from benchmarks.client import validate
+
 from .dataset import generate
 
 
@@ -78,7 +80,7 @@ def report(rows):
     passed = True
     print("case attempts actions exact_final both")
     for case, outcomes in sorted(groups.items()):
-        actions, finals = zip(*outcomes)
+        actions, finals = zip(*outcomes, strict=True)
         successes = sum(map(all, outcomes))
         total += successes
         passed &= successes >= config["min_per_case"]

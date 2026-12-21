@@ -1,8 +1,8 @@
 """Read-only synthetic functions. No knowledge of the target or expected call order."""
+
 import json
 import re
 from dataclasses import dataclass
-
 
 from benchmarks.schema import matches, schema
 
