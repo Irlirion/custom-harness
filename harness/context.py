@@ -4,6 +4,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable
+from itertools import groupby
 from typing import Protocol
 
 Message = dict[str, object]
@@ -74,6 +75,29 @@ def _log_dominated(messages):
     return len(lines) >= 100 and max(shapes.values(), default=0) >= 0.75 * len(lines)
 
 
+def _fold(message):
+    if message["role"] != "tool" or not _log_dominated([message]):
+        return message
+    lines = []
+    for _, group in groupby(message["content"].splitlines(), lambda line: NUMBERS.sub("#", line)):
+        block = list(group)
+        if len(block) < 10 or SIGNAL.search(block[0]):
+            lines.extend(block)
+        else:
+            lines.extend([block[0], f"[{len(block) - 2} similar lines omitted]", block[-1]])
+    return dict(message, content="\n".join(lines))
+
+
+def _fields(messages):
+    fields = {}
+    for message in messages:
+        if message["role"] == "tool":
+            for line in message["content"].splitlines():
+                if FIELD.match(line):
+                    fields[re.split("[:=]", line, maxsplit=1)[0].strip()] = _clip(line, 240)
+    return fields
+
+
 class Context:
     def __init__(self, system: str, task: str, tools: ToolState, config: dict):
         self.base: list[Message] = [
@@ -96,6 +120,7 @@ class Context:
         self._checkpoint: list[Message] = []
         self._observations: dict[str, int] = {}
         self._summary = ""
+        self._fold_logs = False
         self._schema_cost = _tokens(tools.visible)
         self._adjustment = 0
         self.compaction_point = 0
@@ -128,7 +153,7 @@ class Context:
         if type(measured) is int and measured > 0:
             raw = self.estimate() - self._adjustment
             self._adjustment = max(0, measured - raw)
-        self.turns.append(turn)
+        self.turns.append([_fold(m) for m in turn] if self._fold_logs else turn)
         self._statuses.append(statuses)
 
     def _collect(self, split: int) -> dict[str, int]:
@@ -217,6 +242,19 @@ class Context:
 
         evidence = self._collect(split)
         repeated = _log_dominated([m for t in self.turns[:split] for m in t])
+        if repeated:
+            tail = [_fold(m) for m in tail]
+            fields = _fields([m for t in self.turns[:split] for m in t])
+            current = _fields(tail)
+            evidence = {k: v for k, v in evidence.items() if not FIELD.match(k)}
+            evidence = {**{v: 10 for k, v in fields.items() if k not in current}, **evidence}
+            for line, score in self._observations.items():
+                if (
+                    FIELD.match(line)
+                    and re.split("[:=]", line, maxsplit=1)[0].strip()
+                    not in fields.keys() | current.keys()
+                ):
+                    evidence[line] = score
         new_summary = "" if repeated else self._summarize(summarize, split, evidence)
         summary = new_summary or self._summary
         # A large fixed prefix can exceed the target. Fit a checkpoint in the hard budget.
@@ -243,7 +281,10 @@ class Context:
         self._observations = evidence
         self._summary = summary
         self._checkpoint = memory
+        self._fold_logs |= repeated
         self.turns = self.turns[split:]
+        if repeated:
+            self.turns = [[_fold(m) for m in t] for t in self.turns]
         self._statuses = self._statuses[split:]
         self.compaction_point += split
         self.last_compaction = {

@@ -69,7 +69,7 @@ class ContextTests(unittest.TestCase):
         self.assertIn(early, context.messages()[3]["content"])
         self.assertEqual(context.last_compaction["summary"], "extractive")
 
-        context.append(tool_turn("later", noise("stage", later)), {}, [{"exit": 1}])
+        context.append(tool_turn("later", later + "\n" + "data " * 900), {}, [{"exit": 1}])
         newest = tool_turn("newest", "Queued verification")
         context.append(newest, {}, [{"exit": "queued"}])
         self.assertTrue(context.compact(lambda _: None))
@@ -124,3 +124,18 @@ class ContextTests(unittest.TestCase):
         self.assertTrue(context.compact(lambda _: None, force=True))
         self.assertLess(context.estimate(), before)
         self.assertTrue(context.last_compaction["forced"])
+
+    def test_log_projection_removes_stale_fields_and_freezes_the_prefix(self):
+        context = self.make_context(context_length=5500)
+        for i in range(3):
+            context.append(tool_turn(str(i), noise("batch", f"Target: {i}.txt\nRef: abc")), {}, [])
+        self.assertTrue(context.compact(lambda _: None))
+        prefix = context.messages()
+        text = str(prefix)
+        self.assertIn("Ref: abc", text)
+        self.assertIn("Target: 2.txt", text)
+        self.assertNotIn("Target: 0.txt", text)
+        context.append(tool_turn("new", noise("batch", "Error in file")), {}, [])
+        self.assertEqual(context.messages()[: len(prefix)], prefix)
+        self.assertIn("Error in file", context.messages()[-1]["content"])
+        self.assertLess(len(context.messages()[-1]["content"]), 300)
