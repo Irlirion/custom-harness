@@ -2,7 +2,7 @@
 
 Экспериментальный агент для задач программирования на Python 3.12+ с управлением зависимостями через uv.
 
-**Статус** — проверка function calling на google/gemma-4-e2b. Длинные задачи и сравнение A–I впереди.
+**Статус** — локальная google/gemma-4-e2b прошла проверку FC0b. Длинные задачи и сравнение A–I впереди.
 
 1. [Требования и критерии приёмки](specs/001-agent/spec.md)
 2. [Варианты решения и план эксперимента](specs/001-agent/plan.md)
@@ -19,3 +19,7 @@
 
 - Без сети — `uv run --locked python -m unittest discover -s tests`.
 - С запущенной Gemma в LM Studio на порту 1234 — `uv run --locked python -m benchmarks.function_calling`. Скрипт печатает по строке JSON на попытку и возвращает код 1 при любом провале. Допуск к пилоту оценивается по [FC0](specs/001-agent/spec.md) отдельно.
+
+Для повторения FC0b добавьте `--concise`. Сохраните stdout каждой серии в отдельный JSONL. Для подсчёта допуска и токенов выполните `uv run --locked python -m benchmarks.report < runs/fc0.jsonl`, подставив путь к файлу своей серии.
+
+[Результаты проверки Gemma](specs/001-agent/function-calling.md)
